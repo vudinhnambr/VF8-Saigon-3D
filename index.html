@@ -1,0 +1,41 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>VF 8 • Sài Gòn đêm</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}body{margin:0;overflow:hidden;background:#091529;color:#fff;font:14px Arial}canvas{width:100%;height:100%;position:fixed;inset:0;z-index:-1}button,aside,section,footer,dialog{border:1px solid #bcdcff42;border-radius:16px;color:white;background:#071324de;box-shadow:0 5px 22px #02050c42;}button{font:bold 15px Arial;cursor:pointer;padding:12px}button:active,.held{background:#16a499!important}aside,section,footer,nav,article{position:fixed}aside{left:16px;top:16px;padding:16px;width:min(288px,54vw)}small{font:bold 10px Arial;letter-spacing:1.6px;color:#5ff9dc}h2{font-size:19px;margin:9px 0 5px}p{line-height:1.55;color:#c4d4e8;margin:5px 0 10px}#take,#resume{width:100%;color:#012827;background:#45f2c8;border:none;border-radius:10px}section{right:16px;top:16px;padding:12px;text-align:right}b{display:block;margin-top:5px;font-size:18px}nav{right:16px;top:98px;display:flex;gap:6px}nav button{padding:10px 12px}footer{bottom:18px;left:50%;transform:translateX(-50%);text-align:center;padding:10px 22px;white-space:nowrap}strong{font-size:29px}article{display:flex;gap:9px;bottom:20px;align-items:end}article button{width:clamp(50px,8vw,86px);height:clamp(58px,12vh,88px);font-size:30px;background:#101f34b8}#gas,#brake{font-size:13px;background:#008e7ec9;border-color:#74ffdb99}#gas{height:clamp(80px,17vh,124px)}#brake{background:#84334cbb;border-color:#fc9ba9aa}#toast{position:fixed;top:31%;left:50%;transform:translateX(-50%);border-radius:30px;background:#071325ee;padding:10px 16px;white-space:nowrap;color:#6fffdc}dialog{max-width:min(365px,92vw);padding:24px}dialog::backdrop{background:#020a19aa}dialog button{margin-top:8px;width:100%}#bar{transform-origin:left;height:4px;background:#47efcf;border-radius:5px}
+@media(max-width:640px),(max-height:490px){aside{top:8px;left:8px;width:min(54vw,228px);padding:10px}section{top:8px;right:8px;padding:9px}nav{top:76px;right:8px}nav button{font-size:12px;padding:9px}h2,b{font-size:15px}small{font-size:8px;letter-spacing:1px}p{font-size:12px;margin:4px 0 6px}button{padding:9px}footer{padding:7px 10px;font-size:10px;bottom:20px}strong{font-size:21px}article{gap:5px}#toast{font-size:12px;top:36%}}
+
+#reverse{background:#895619e3;border-color:#ffcf70;color:#fff0c7;font-size:14px}
+#reverse.held,body.back #reverse{background:#ffbf56!important;color:#17100a}
+#gear{color:#66ffdd;font-size:.82em;margin-right:6px}
+body.back #gear,body.back footer small{color:#ffc570}
+
+#expand{display:grid;place-items:center;min-width:40px;min-height:40px}
+#expand svg{width:20px;height:20px}
+nav,section{right:max(12px,env(safe-area-inset-right))}
+aside{left:max(12px,env(safe-area-inset-left))}
+article,footer{bottom:max(16px,env(safe-area-inset-bottom))}
+#steer{left:max(3%,env(safe-area-inset-left))}
+#pedals{right:max(3%,env(safe-area-inset-right))}
+#toast{z-index:3;max-width:94vw;text-align:center;white-space:normal}
+@media(max-width:540px){
+ aside{width:calc(100vw - 176px);min-width:149px;left:6px}
+ nav,section{right:6px}nav{gap:4px}nav button{padding:7px}
+ #expand{min-width:36px;min-height:36px}
+ article{gap:5px}article button{width:clamp(45px,14vw,65px);padding:4px}
+ footer{bottom:calc(max(16px,env(safe-area-inset-bottom)) + clamp(80px,17vh,124px) + 8px);padding:6px 13px}
+ footer small,footer br{display:none}body.back footer small,body.back footer br{display:inline}
+}
+@media(max-width:336px){nav button{padding:5px}aside{min-width:144px}nav{gap:2px}}
+@media(max-height:450px){dialog{padding:12px}dialog h2{margin:3px 0}dialog p{margin:4px 0}dialog button{margin-top:4px;padding:9px}}
+footer{font-variant-numeric:tabular-nums;min-width:112px}
+#speed{display:inline-block;min-width:1.15em}
+dialog{max-height:95dvh;overflow:auto;touch-action:pan-y}
+@media(max-height:450px){dialog{max-width:93vw;width:495px}dialog button{width:49%;margin-right:.5%;font-size:13px}}
+</style>
+<aside><small id="label"></small><h2 id="place"></h2><p id="info"></p><button id="take">Nhận cuốc</button><div id="bar"></div></aside>
+<section><small>DOANH THU</small><b id="cash">0 ₫</b></section>
+<nav><button id="view">Góc nhìn</button><button id="expand" aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path id="corners" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="pause" aria-label="Tạm dừng">Ⅱ</button></nav>
+<article id="steer"><button id="left">‹</button><button id="right">›</button></article>
+<article id="pedals"><button id="reverse">Lùi</button><button id="brake">Phanh</button><button id="gas">Ga</button></article>
+<footer><small id="model">VINFAST VF 8</small><br><bdi id="gear">D</bdi><strong id="speed">0</strong> km/h</footer><div id="toast" hidden></div>
+<dialog id="menu"><small>SÀI GÒN • CA ĐÊM</small><h2>VinFast VF 8</h2><p>Giữ Ga để tiến, giữ Lùi hoặc phím R để lùi. Thả Lùi để dừng. Dừng trong vùng xanh bên phải để đón hoặc trả khách.</p><p>Phím mũi tên hoặc WASD để lái. C đổi góc nhìn, F bật hoặc tắt toàn màn hình, P tạm dừng, Enter nhận cuốc.</p><button id="resume">Tiếp tục</button><button id="full">Toàn màn hình</button><button id="quality">Đồ họa · Mượt</button><button id="reset">Bắt đầu lại</button></dialog>
+<script src="three.js"></script><script src="vf8.js"></script><script src="game.js"></script></html>
