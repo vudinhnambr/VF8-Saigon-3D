@@ -79,4 +79,6 @@ mesh(wheel,new T.TorusGeometry(.201,.019,10,48),paint(0x17222e));
 box(wheel,black,0,0,0,.39,.055,.032);box(wheel,0x223349,0,0,.018,.155,.118,.042);
 for(let s of [-1,1])rod(wheel,chrome,[0,-.021,.047],[s*.036,.013,.047],.007);
 box(cabin,black,.318,-.19,-.635,.33,.204,.024);
-panel(cabin,texture(512,300,c=>{c.fillStyle='#10233a';c.fillRect(0,0,512,300);for(let i=-2;i<11;i++){c.fillStyle='#274466';c.fillRect(i*64,0,7,300);c.fillRect(0,i*49,512,6)}c.fillStyle='#30ffce';c.fillRect(241,80,14,200);c.fillRect(241,80,180,14);c.fillStyle='white';c.font='bold 26px Arial';c.fillText('QUẬN 1    •    VF 8',24,39)}),.318,-.19,-.621,.31,.187);
+const dashMap=new T.CanvasTexture($('mini'));
+dashMap.colorSpace=T.SRGBColorSpace;
+panel(cabin,new T.MeshBasicMaterial({map:dashMap}),.318,-.19,-.621,.31,.187);

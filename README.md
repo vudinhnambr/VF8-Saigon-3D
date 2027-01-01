@@ -2,6 +2,14 @@
 
 Game lái taxi điện trong khung cảnh Sài Gòn về đêm, dựng bằng Three.js. Mô hình xe và tuyến đường được mô phỏng cho trò chơi.
 
+[Chơi trên trình duyệt](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=city1)
+
+## Bản đồ Sài Gòn
+
+Tuyến đường vòng dài 2.592 m trong game đi qua Bến Thành, Nguyễn Huệ, Nhà hát Thành phố, Bến Bạch Đằng, Landmark 81 và Bùi Viện. Vị trí trên tuyến cố định, khoảng cách và cảnh quan được thu gọn cho trò chơi.
+
+Chạm **Bản đồ** hoặc nhấn **M** trước khi nhận cuốc để chọn chuyến và đưa xe đến gần điểm đón. Thử **Bạch Đằng → Landmark 81** để đến tháp sau 493 m từ bến tàu. Khi đang chở khách, mở bản đồ để xem vị trí xe và quãng đường còn lại.
+
 ## Cách chơi
 
 - Trên điện thoại, xoay ngang màn hình, chạm **Nhận cuốc** và giữ **Ga**. Dừng trong vùng xanh sát lề phải để đón hoặc trả khách.

@@ -46,7 +46,7 @@ function batch(p,traffic=false){
 wheels.forEach(w=>batch(w));batch(car);batch(cabin);batch(wheel);
 cam.layers.enable(1);
 for(const o of car.children)if(o.material?.map&&!o.isSprite)o.layers.set(1);
-const blocks=[],shops=['PHỞ SÀI GÒN','CÀ PHÊ','BÁNH MÌ','SÀI GÒN','BÚN BÒ HUẾ','HỦ TIẾU','CHỢ ĐÊM','TRÀ SỮA','NHÀ HÀNG','QUẬN 1'],neons=['#ff3066','#00ddff','#ffc044','#ba59ff','#25ffdc'];
+const blocks=[],shops=['PHỞ SÀI GÒN','CÀ PHÊ','BÁNH MÌ','SÀI GÒN','BÚN BÒ HUẾ','HỦ TIẾU','TIỆM HOA','TRÀ SỮA','NHÀ HÀNG','BÁNH CUỐN'],neons=['#ff3066','#00ddff','#ffc044','#ba59ff','#25ffdc'];
 const facades=shops.map((s,i)=>{let m=texture(512,1024,(c,w,h)=>{
  c.fillStyle=['#122035','#192239','#21253a'][i%3];c.fillRect(0,0,w,h);
  for(let j=0;j<6;j++)for(let k=0;k<5;k++){
@@ -61,28 +61,36 @@ const atlas=texture(1280,1024,c=>facades.forEach((m,i)=>c.drawImage(m.map.image,
 atlas.transparent=false;
 function shop(b,k,...args){panel(b,atlas,...args).userData.tile=k}
 for(const m of facades){m.map.dispose();m.dispose()}facades.length=0;
-let tower=group(scene,3,0,-101);
-for(let j=0;j<5;j++){let h=28+j*5,w=14-j*2;box(tower,0x122743,0,h/2,0,w,h,w);
-for(let k of [-1,1])box(tower,0x65ccff,k*w/2,h/2,w/2,.095,h,.12);
-for(let k=0;k<6;k++)box(tower,0x819ad4,0,h-k*.82,w/2+.04,w,.055,.1)}
-box(tower,chrome,0,50,0,.12,6,.12);glow(tower,red,0,53,0,2,2);batch(tower);
 for(let i=0;i<9;i++){
  let b=group(scene);blocks.push(b);
  for(let s of [-1,1]){
  box(b,0x42445a,s*11,.06,-12,5,.16,24);
+ if(s===1){
+  box(b,0x152c37,25,.012,-12,23,.05,24);
+  box(b,0x718293,13.52,.14,-12,.19,.15,24);
+  for(let j=0;j<3;j++){
+   let d=-4-j*8;
+   box(b,0x314655,13.63,.52,d,.22,.87,.22);
+   box(b,0xffdc9b,13.63,1,d,.26,.21,.26);
+  }
+ }
+ const front=group(b);
  for(let j=0;j<2;j++){
  let k=(i*2+j+(s+1)*2)%10,d=-j*12-6;
- box(b,0x101b2d,s*17,10,d,10,20,11.9);
- shop(b,k,s*11.95,10,d,11.96,20,-s*pi/2);
- box(b,neons[k%5],s*11.75,4,d,.48,.13,11.94);
+ box(front,0x101b2d,s*17,10,d,10,20,11.9);
+ shop(front,k,s*11.95,10,d,11.96,20,-s*pi/2);
+ box(front,neons[k%5],s*11.75,4,d,.48,.13,11.94);
  let h=22+rnd(k*3+i)*37;
- box(b,0x101933,s*23,h/2,d,13,h,12);
- for(let n=21;n<h;n+=1.5)box(b,n%3?0x5594bd:0xffad85,s*16.47,n,d,.05,.14,10.8);
+ box(front,0x101933,s*23,h/2,d,13,h,12);
+ for(let n=21;n<h;n+=1.5)box(front,n%3?0x5594bd:0xffad85,s*16.47,n,d,.05,.14,10.8);
  if(j===1){
- box(b,black,s*10.7,5.4,d,.62,3.5,1.28);
- for(let f of [-1,1])shop(b,k,s*10.7,5.4,d+f*.65,.61,3.5,f<0?pi:0);
- box(b,neons[k%5],s*10.36,5.4,d,.07,3.5,1.25)
+ box(front,black,s*10.7,5.4,d,.62,3.5,1.28);
+ for(let f of [-1,1])shop(front,k,s*10.7,5.4,d+f*.65,.61,3.5,f<0?pi:0);
+ box(front,neons[k%5],s*10.36,5.4,d,.07,3.5,1.25)
  }}
+ batch(front);
+ for(const o of front.children.slice()){o.userData.shopSide=s>0;b.add(o)}
+ b.remove(front);
  box(b,0x52607a,s*8.9,3.48,-8,.11,6.95,.11);box(b,0x52607a,s*7.65,6.94,-8,2.6,.09,.14);
  box(b,0xfff1c9,s*6.5,6.89,-8,1,.08,.3);glow(b,0xffcb85,s*6.5,6.8,-8,4.6,3);
  // The right half of the boulevard goes toward negative Z, the left toward positive Z.
@@ -96,8 +104,32 @@ for(let i=0;i<9;i++){
  box(b,0xffbb39,s*.095,.015,-12,.065,.015,24);
  if(i%3===0)for(let j=0;j<8;j++)box(b,0x9aa7be,s*(j+.5),.021,-17,.59,.01,3.1)
  }
- batch(b)
+ // Only merge road geometry, so the right-hand shops can clear the plazas.
+ const stores=b.children.filter(o=>o.userData.shopSide!==undefined);
+ for(const o of stores)b.remove(o);
+ batch(b);b.add(...stores)
 }
+// A continuous skyline beyond the plazas. Keep the inside of tight curves clear.
+const towers=group(scene);
+const windows=texture(256,512,c=>{
+ c.fillStyle='#0d162c';c.fillRect(0,0,256,512);
+ for(let i=0;i<16;i++)for(let j=0;j<32;j++){
+  let t=rnd(i+17*j);
+  c.fillStyle=t>.94?'#ffcf90':t>.84?'#739bca':t>.62?'#375377':'#122342';
+  c.fillRect(i*16+3,j*16+4,10,7)
+ }
+ c.fillStyle='#70addf';c.fillRect(0,1,256,2);
+});
+windows.transparent=false;
+for(let i=0;i<loopLength;i+=20){
+ let p=at(i,57+rnd(i)*35);
+ if(points.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<43))continue;
+ let h=19+42*rnd(i+2);
+ box(towers,windows,p.x,h/2,p.z,16,h,14).rotation.y=Math.atan2(-p.u,-p.w);
+}
+batch(towers);
+sites.forEach(buildSite);
+
 const surface=texture(128,256,(c,w,h)=>{
  let d=c.createImageData(w,h);
  for(let j=0;j<w*h;j++){d.data[j*4]=rnd(j)*255;d.data[j*4+1]=rnd(j+123)*255;d.data[j*4+3]=255}
@@ -116,7 +148,7 @@ vec3 a=vec3(.009,.017,.037)*(.7+n*.6)+col*(.16+.29*r)+vec3(.08,.12,.14)*light;
 gl_FragColor=vec4(mix(a,vec3(.019,.036,.112),smoothstep(45.,165.,d)),1.);
 #include <colorspace_fragment>
 }`});
-const road=panel(scene,wet,0,0,-70,25,208,0,-pi/2);
+const road=panel(scene,wet,0,0,-70,370,260,0,-pi/2);
 let cars=[];
 for(let i=0;i<28;i++){
  let p=group(scene),s=i%2?1:-1,bike=i%4<2,c=[0xfaa346,0x20bec4,0xcbd7e1,0xbd355c,0x427cd1][i%5];
@@ -190,19 +222,22 @@ function syncLights(){
  });
  centers.needsUpdate=tint.needsUpdate=true;lampGeo.instanceCount=sources.length
 }
-const jobs=[['Chợ Bến Thành','Phố đi bộ Nguyễn Huệ',48000,420],['Nhà hát Thành phố','Bến Bạch Đằng',56000,530],['Phố Bùi Viện','Landmark 81',89000,850]];
 let smooth=true;
 try{smooth=localStorage.getItem('vf8quality')!=='fine'}catch{}
 let backing=false,autoFull=true,changing=false;
 const reverseLights=[-1,1].map(side=>box(car,0xf5ffff,side*.57,.905,2.392,.185,.033,.012));
 const cameraNames=['Sau xe','Khoang lái','Toàn cảnh','Xem đầu xe khi đỗ'];
-let z=0,v=0,x=6.25,dir=0,mode=0,keys={},state=0,start=0,target=0,total=0,n=0,time=0,paused=false,last=0,timer;
+let arrival=0,arrivedSite=null;
+let z=-108,v=0,x=6.25,dir=0,mode=0,keys={},state=0,start=0,target=0,total=0,n=0,time=0,paused=false,last=0,timer;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),money=a=>a.toLocaleString('vi-VN')+' ₫';
 function message(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2300)}
 const prevUI={};
 function write(id,val){if(prevUI[id]!==val){$(id).textContent=val;prevUI[id]=val}}
 function ui(){
- let j=jobs[n%3],d=target-z;
+ navigation();
+ if(prevUI.arrival!==!!arrival){document.body.classList.toggle('arrive',!!arrival);prevUI.arrival=!!arrival}
+ if(prevUI.stage!==state)document.body.classList.toggle('riding',!!state);
+ let j=jobs[n],d=target-z;
  write('speed',Math.round(Math.abs(v)*3.6));
  if(prevUI.rear!==backing){
   prevUI.rear=backing;document.body.classList.toggle('back',backing);
@@ -211,16 +246,20 @@ function ui(){
  if(prevUI.total!==total){write('cash',money(total));prevUI.total=total}
  if(prevUI.stage!==state||prevUI.job!==n){
   prevUI.stage=state;prevUI.job=n;
-  write('label',['● CUỐC MỚI  •  QUẬN 1','● ĐÓN KHÁCH','● TRẢ KHÁCH'][state]);
+  write('label',['● CUỐC MỚI  •  SÀI GÒN','● ĐÓN KHÁCH','● TRẢ KHÁCH'][state]);
   write('place',j[state===2?1:0]);$('take').hidden=!!state;
   if(!state)write('info','→ '+j[1]+' · '+money(j[2]))
  }
  if(state)write('info',Math.abs(d)<=9.5?(x<5?'Sát lề phải':backing?'Thả Lùi để dừng':'Phanh dừng hẳn'):d<0?'Lùi '+Math.ceil(-d)+' m · Sát lề phải':(Math.ceil(d)+' m · '+(d<v*v/18+13?'Phanh ngay':'Sát lề phải')));
- const progress=state?Math.round(clamp((z-start)/(target-start),0,1)*300):0;
+ const progress=state?Math.round(clamp((z-start)/Math.max(1,target-start),0,1)*300):0;
  if(prevUI.progress!==progress){$('bar').style.transform='scaleX('+progress/300+')';prevUI.progress=progress}
 }
-$('take').onclick=e=>{if(state)return;if(e.isTrusted)tryFull();state=1;start=z;target=z+125;if(mode===3)mode=0;ui()};
+$('take').onclick=e=>{if(state)return;if(e.isTrusted)tryFull();arrival=0;state=1;start=z;target=upcoming(routes[n][0],z);if(mode===3)mode=0;ui()};
 function drive(dt){
+ if(arrival>0){
+  if(keys.gas||keys.reverse)arrival=0;
+  else{arrival=Math.max(0,arrival-dt);time+=dt;return}
+ }
  time+=dt;dir+=((+!!keys.right-!!keys.left)-dir)*(1-Math.exp(-8*dt));
  const halt=rate=>Math.sign(v)*Math.max(0,Math.abs(v)-rate*dt);
  const reverse=keys.reverse&&!keys.gas&&!keys.brake;
@@ -248,9 +287,17 @@ function drive(dt){
  z+=dz;
  for(let a of cars){a.d-=dz;if(a.d< -38)a.d+=210;if(a.d>172)a.d-=210;a.p.position.set(a.l,0,-a.d);a.p.visible=a.d<105&&a.d> -34&&!(a.l>0&&Math.abs(a.l-x)<1.95&&a.d<0&&a.d> (backing||mode!==0?-4.95:-10))}
  for(let w of wheels)w.rotation.x-=dz/.396;
- if(state&&target-z< -42&&v>0){target=z+95;start=z;message('Điểm dừng mới phía trước')}
+ if(state&&z-target>loopLength/2){target+=loopLength;start=z}
+ if(state&&target-z>loopLength){target-=loopLength;start=z}
  if(state&&Math.abs(target-z)<=9.5&&x>=5&&Math.abs(v)<.35&&!keys.reverse){
- v=0;let j=jobs[n%3];if(state===1){state=2;start=z;target=z+j[3];message('Đã đón khách')}else{total+=j[2];state=0;n++;message('Hoàn tất  +'+money(j[2]))}}
+ v=0;const j=jobs[n];arrivedSite=sites[routes[n][state-1]];arrival=3.8;
+ if(state===1){
+  state=2;start=z;target+=j[3];message('Đã đón khách · '+j[0])
+ }else{
+  total+=j[2];state=0;
+  n=[1,3,0,4,2][n];
+  message(j[1]+'  ·  +'+money(j[2]))
+ }}
  const damp=1-Math.exp(-5*dt);
  camDir+=(dir-camDir)*damp;camSpeed+=(v-camSpeed)*damp;
 }
@@ -258,15 +305,14 @@ let camDir=0,camSpeed=0;
 const look=V();
 function render(){
  ui();
- blocks.forEach((b,i)=>b.position.z=(((z-i*24+167)%216+216)%216)-167);
- stop.visible=!!state;stop.position.set(6.61,0,z-target);person.visible=state===1;
+ scenery();person.visible=state===1;
  marker.position.y=3.4+.17*Math.sin(time*3);
  car.position.x=x;car.rotation.y=(backing?1:-1)*dir*.115;car.visible=backing||mode!==1;
  for(const lamp of reverseLights)lamp.visible=backing;
  cabin.visible=mode===1&&!backing;wheel.rotation.z=-dir*1.27;
  brakes.forEach(o=>o.material.opacity=keys.brake?1:.51);
  rain.material.uniforms.clock.value=time%160;rain.material.uniforms.shift.value=z%48;
- for(let b of blocks)b.visible=mode===3?b.position.z>=-12:b.position.z> -125&&b.position.z<34;let ratio=cam.aspect,portrait=ratio<1;
+ let ratio=cam.aspect,portrait=ratio<1;
  cam.fov=backing?(portrait?72:68):mode===1?(portrait?94:74):(portrait?68:54);cam.updateProjectionMatrix();
  
  // Keep world +X on screen right in every driving view, including reverse.
@@ -278,9 +324,18 @@ function render(){
  else if(mode===2){cam.position.set(x-1,portrait?7.3:6,portrait?11.3:9.5);look.set(x-.8,.45,-4.4)}
  else if(mode===3){cam.position.set(x+(portrait?5.6:4.3),2.05,portrait?-8.3:-5.2);look.set(x,1,0)}
  else{let f=clamp(1-Math.abs(z)/32,0,1);cam.position.set(x-(portrait?1.5:2.65)*f-camDir*.23,2.65+camSpeed*.019,portrait?8.9:7.35);look.set(x-.45,1.04,-3.9+f*3)}
+ if(arrival>0&&arrivedSite){
+  const p=arrivedSite.root.position,tall=arrivedSite.k===5;
+  cam.position.set(x-3.4,3.35,tall?23:10);
+  const dx=p.x-cam.position.x,dz=p.z-cam.position.z,h=Math.hypot(dx,dz);
+  const high=Math.atan2((tall?80:19)-3.35,h),low=-.18;
+  cam.fov=Math.max(portrait?77:63,(high-low)*180/pi+10);
+  look.set(p.x,3.35+Math.tan((high+low)/2)*h,p.z);
+  cabin.visible=false;car.visible=true;cam.updateProjectionMatrix()
+ }
  syncLights();cam.lookAt(look);mirror.position.copy(cam.position);mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.layers.mask=smooth?1:3;mirror.position.y*=-1;look.y*=-1;mirror.lookAt(look);
  road.visible=false;rain.visible=false;cabin.visible=false;renderer.setRenderTarget(rt);renderer.render(scene,mirror);
- road.visible=true;rain.visible=true;cabin.visible=mode===1&&!backing;renderer.setRenderTarget(null);wet.uniforms.offset.value=z%64000;wet.uniforms.cx.value=x;renderer.render(scene,cam)
+ road.visible=true;rain.visible=true;cabin.visible=mode===1&&!backing&&!arrival;renderer.setRenderTarget(null);wet.uniforms.offset.value=z%64000;wet.uniforms.cx.value=x;renderer.render(scene,cam)
 }
 let prevWidth=0,prevHeight=0,prevQuality,resizeDue=0,downscale=1,slow=0;
 function size(){
@@ -304,7 +359,7 @@ $('quality').onclick=()=>{
  try{localStorage.setItem('vf8quality',smooth?'smooth':'fine')}catch{}
  size();pauseGame()
 };
-$('view').onclick=()=>{if(backing){message('Nhả nút Lùi để đổi góc nhìn');return}
+$('view').onclick=()=>{arrival=0;if(backing){message('Nhả nút Lùi để đổi góc nhìn');return}
  mode=(mode+1)%(v===0?4:3);message(cameraNames[mode])};
 function pauseGame(){paused=!paused;last=0;keys={};document.querySelectorAll('.held').forEach(o=>o.classList.remove('held'));if(paused)$('menu').showModal();else $('menu').close()}
 $('menu').oncancel=e=>{e.preventDefault();pauseGame()};
@@ -341,7 +396,7 @@ for(let id of ['left','right','gas','brake','reverse']){
  b.oncontextmenu=e=>e.preventDefault()
 }
 let map={r:'reverse',w:'gas',s:'brake',a:'left',d:'right',arrowup:'gas',arrowdown:'brake',arrowleft:'left',arrowright:'right'};
-onkeydown=e=>{let k=e.key.toLowerCase();if(map[k]){e.preventDefault();keys[map[k]]=true}if(!e.repeat){if(k==='p')pauseGame();if(!paused&&k==='f')toggleFull();if(!paused&&k==='c')$('view').click();if(!paused&&k==='enter'){e.preventDefault();tryFull();$('take').click()}}};
+onkeydown=e=>{let k=e.key.toLowerCase();if(map[k]){e.preventDefault();keys[map[k]]=true}if(!e.repeat){if($('chart').open){if(k==='m'||k==='p')closeMap();return}if(k==='m'&&!paused)openMap();if(k==='p')pauseGame();if(!paused&&k==='f')toggleFull();if(!paused&&k==='c')$('view').click();if(!paused&&k==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();tryFull();$('take').click()}}};
 onkeyup=e=>keys[map[e.key.toLowerCase()]]=false;onblur=()=>{keys={};document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))};
 document.addEventListener('visibilitychange',()=>{last=0;keys={};slow=0});
 function loop(ms){
