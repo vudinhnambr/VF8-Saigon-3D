@@ -255,12 +255,65 @@ function ui(){
  if(prevUI.progress!==progress){$('bar').style.transform='scaleX('+progress/300+')';prevUI.progress=progress}
 }
 $('take').onclick=e=>{if(state)return;if(e.isTrusted)tryFull();arrival=0;state=1;start=z;target=upcoming(routes[n][0],z);if(mode===3)mode=0;ui()};
+// A horizontal gesture picks a lane. Only movement of the car moves it sideways.
+let swipe=null,laneTarget=null;
+function chooseLane(lane){
+ laneTarget=lane;
+ $('left').classList.toggle('turn',lane===2.1);
+ $('right').classList.toggle('turn',lane===6.25);
+ $('laneHint').textContent=lane===null?'⇆  Vuốt đổi làn':lane===2.1?'←  Làn trái':'Làn phải  →';
+}
+function resetInput(){
+ swipe=null;chooseLane(null);keys={};dir=0;
+ document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
+}
+document.addEventListener('pointerdown',e=>{
+ if(paused||arrival||swipe||e.button!==0||keys.left||keys.right||e.target.closest('button,dialog,aside,nav,section'))return;
+ // A second touch can steer while a pedal retains capture of the first one.
+ swipe={id:e.pointerId,x:e.clientX,y:e.clientY,threshold:clamp(innerWidth*.055,28,48)};
+ document.documentElement.setPointerCapture(e.pointerId)
+});
+function trackSwipe(e){
+ if(!swipe||swipe.id!==e.pointerId)return;
+ const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+ if(Math.abs(dy)>=swipe.threshold&&Math.abs(dy)>Math.abs(dx)){swipe=null;return}
+ if(Math.abs(dx)<swipe.threshold||Math.abs(dx)<Math.abs(dy)*1.25)return;
+ swipe=null;
+ if(paused||arrival||keys.left||keys.right)return;
+ const goal=dx<0?2.1:6.25;
+ if((goal-x)*Math.sign(dx)<.04){
+  chooseLane(null);dir=0;return
+ }
+ chooseLane(goal)
+}
+document.addEventListener('pointermove',trackSwipe);
+document.addEventListener('pointerup',e=>{
+ trackSwipe(e);
+ if(swipe?.id===e.pointerId)swipe=null
+});
+for(const type of ['lostpointercapture','pointercancel']){
+ document.addEventListener(type,e=>{if(swipe?.id===e.pointerId)swipe=null})
+}
+function steer(dt){
+ const manual=+!!keys.right-!!keys.left;
+ if(keys.left||keys.right){
+  swipe=null;
+  if(laneTarget!==null)chooseLane(null)
+ }
+ const delta=laneTarget===null?0:laneTarget-x;
+ const aim=laneTarget===null?manual:clamp(delta*2.5,-1,1);
+ dir+=(aim-dir)*(1-Math.exp(-(laneTarget===null?8:13)*dt));
+ const shift=dir*Math.min(Math.abs(v)*.6,5)*dt;
+ if(laneTarget!==null&&(Math.abs(delta)<.025||delta*(delta-shift)<=0)){
+  x=laneTarget;dir=0;chooseLane(null)
+ }else x=clamp(x+shift,1.32,7.10)
+}
 function drive(dt){
  if(arrival>0){
   if(keys.gas||keys.reverse)arrival=0;
   else{arrival=Math.max(0,arrival-dt);time+=dt;return}
  }
- time+=dt;dir+=((+!!keys.right-!!keys.left)-dir)*(1-Math.exp(-8*dt));
+ time+=dt;
  const halt=rate=>Math.sign(v)*Math.max(0,Math.abs(v)-rate*dt);
  const reverse=keys.reverse&&!keys.gas&&!keys.brake;
  if(keys.brake||(keys.gas&&keys.reverse))v=halt(10);
@@ -271,7 +324,7 @@ function drive(dt){
  backing=v<0||!!(reverse&&v===0);
  // Front inspection is available only at rest. Never drive looking into the windshield.
  if(mode===3&&(backing||v>0))mode=0;
- x=clamp(x+dir*Math.min(Math.abs(v)*.6,5)*dt,1.32,7.10);
+ steer(dt);
  // Ease into the speed of slower traffic before reaching its bumper.
  for(const a of cars)if(v>a.v&&a.v>0&&a.d>0&&Math.abs(x-a.l)<(a.bike?1.27:1.93)){
   const gap=Math.max(0,a.d-4.9);
@@ -290,7 +343,7 @@ function drive(dt){
  if(state&&z-target>loopLength/2){target+=loopLength;start=z}
  if(state&&target-z>loopLength){target-=loopLength;start=z}
  if(state&&Math.abs(target-z)<=9.5&&x>=5&&Math.abs(v)<.35&&!keys.reverse){
- v=0;const j=jobs[n];arrivedSite=sites[routes[n][state-1]];arrival=3.8;
+ swipe=null;chooseLane(null);dir=0;v=0;const j=jobs[n];arrivedSite=sites[routes[n][state-1]];arrival=3.8;
  if(state===1){
   state=2;start=z;target+=j[3];message('Đã đón khách · '+j[0])
  }else{
@@ -361,7 +414,7 @@ $('quality').onclick=()=>{
 };
 $('view').onclick=()=>{arrival=0;if(backing){message('Nhả nút Lùi để đổi góc nhìn');return}
  mode=(mode+1)%(v===0?4:3);message(cameraNames[mode])};
-function pauseGame(){paused=!paused;last=0;keys={};document.querySelectorAll('.held').forEach(o=>o.classList.remove('held'));if(paused)$('menu').showModal();else $('menu').close()}
+function pauseGame(){paused=!paused;last=0;resetInput();if(paused)$('menu').showModal();else $('menu').close()}
 $('menu').oncancel=e=>{e.preventDefault();pauseGame()};
 $('pause').onclick=$('resume').onclick=pauseGame;$('reset').onclick=()=>location.reload();
 function syncFull(){
@@ -397,8 +450,8 @@ for(let id of ['left','right','gas','brake','reverse']){
 }
 let map={r:'reverse',w:'gas',s:'brake',a:'left',d:'right',arrowup:'gas',arrowdown:'brake',arrowleft:'left',arrowright:'right'};
 onkeydown=e=>{let k=e.key.toLowerCase();if(map[k]){e.preventDefault();keys[map[k]]=true}if(!e.repeat){if($('chart').open){if(k==='m'||k==='p')closeMap();return}if(k==='m'&&!paused)openMap();if(k==='p')pauseGame();if(!paused&&k==='f')toggleFull();if(!paused&&k==='c')$('view').click();if(!paused&&k==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();tryFull();$('take').click()}}};
-onkeyup=e=>keys[map[e.key.toLowerCase()]]=false;onblur=()=>{keys={};document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))};
-document.addEventListener('visibilitychange',()=>{last=0;keys={};slow=0});
+onkeyup=e=>keys[map[e.key.toLowerCase()]]=false;onblur=resetInput;
+document.addEventListener('visibilitychange',()=>{last=0;resetInput();slow=0});
 function loop(ms){
  if(resizeDue&&ms>=resizeDue){resizeDue=0;size();if(paused)render()}
  const delta=last?Math.max(0,ms-last):0;last=ms;

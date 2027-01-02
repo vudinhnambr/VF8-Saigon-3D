@@ -51,14 +51,18 @@ body.arrive article,body.arrive footer{opacity:.48}
 @media(max-height:360px){#mapOpen{top:139px;width:95px}body.riding #mapOpen{top:99px}#chart{padding:10px}#chart button{padding:7px}#chart h2{font-size:15px}}
 @media(max-width:540px){#mapOpen,body.riding #mapOpen{top:125px;left:auto;right:8px;width:104px}#toast{top:28%;max-width:90vw}}
 @media(min-width:641px) and (min-height:491px){#mapOpen{top:192px;left:16px}body.riding #mapOpen{top:140px}}
+#laneHint{position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);pointer-events:none;color:#adfff0;background:#081727cc;border:1px solid #b4fff033;padding:4px 9px;border-radius:15px;font:bold 12px Arial;white-space:nowrap}
+#steer .turn{background:#074f52e0;color:#74ffdb;border-color:#74ffdb;box-shadow:inset 0 0 12px #36e3c645}
+body.arrive #laneHint{display:none}
+@media(max-height:315px){#laneHint{display:none}}
 </style>
 <aside><small id="label"></small><h2 id="place"></h2><p id="info"></p><button id="take">Nhận cuốc</button><div id="bar"></div></aside>
 <button id="mapOpen" title="Bản đồ và chọn chuyến" aria-label="Mở bản đồ"><canvas id="mini" width="282" height="158"></canvas><span id="mapLabel">Bản đồ</span></button>
 <dialog id="chart"><div class="atlas"><div><small>SÀI GÒN  /  TUYẾN MÔ PHỎNG</small><canvas id="bigmap" width="820" height="475"></canvas><p>▲ Xe của bạn　 <span style="color:#45ffdb">● Đang đi</span>　 <span style="color:#ffc35d">● Điểm trả</span></p></div><div><h2 id="tripName"></h2><p id="mapHint"></p><div id="choices"></div><button id="closeMap">Trở lại xe</button></div></div></dialog>
 <section><small>DOANH THU</small><b id="cash">0 ₫</b></section>
 <nav><button id="view">Góc nhìn</button><button id="expand" aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path id="corners" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="pause" aria-label="Tạm dừng">Ⅱ</button></nav>
-<article id="steer"><button id="left">‹</button><button id="right">›</button></article>
+<article id="steer"><span id="laneHint">⇆  Vuốt đổi làn</span><button id="left">‹</button><button id="right">›</button></article>
 <article id="pedals"><button id="reverse">Lùi</button><button id="brake">Phanh</button><button id="gas">Ga</button></article>
 <footer><small id="model">VINFAST VF 8</small><br><bdi id="gear">D</bdi><strong id="speed">0</strong> km/h</footer><div id="toast" hidden></div>
-<dialog id="menu"><small>SÀI GÒN • CA ĐÊM</small><h2>VinFast VF 8</h2><p>Giữ Ga để tiến, giữ Lùi hoặc phím R để lùi. Thả Lùi để dừng. Dừng trong vùng xanh bên phải để đón hoặc trả khách.</p><p>Phím mũi tên hoặc WASD để lái. M mở bản đồ, C đổi góc nhìn, F bật hoặc tắt toàn màn hình, P tạm dừng, Enter nhận cuốc.</p><button id="resume">Tiếp tục</button><button id="full">Toàn màn hình</button><button id="quality">Đồ họa · Mượt</button><button id="reset">Bắt đầu lại</button></dialog>
-<script src="three.js"></script><script src="vf8.js?v=city1"></script><script src="map.js?v=city1"></script><script src="game.js?v=city1"></script></html>
+<dialog id="menu"><small>SÀI GÒN • CA ĐÊM</small><h2>VinFast VF 8</h2><p>Giữ Ga và vuốt ngang trên đường để đổi làn. Dùng nút ‹ › để chỉnh vị trí xe. Giữ Lùi hoặc phím R để lùi. Thả Lùi để dừng. Dừng trong vùng xanh bên phải để đón hoặc trả khách.</p><p>Phím mũi tên hoặc WASD để lái. M mở bản đồ, C đổi góc nhìn, F bật hoặc tắt toàn màn hình, P tạm dừng, Enter nhận cuốc.</p><button id="resume">Tiếp tục</button><button id="full">Toàn màn hình</button><button id="quality">Đồ họa · Mượt</button><button id="reset">Bắt đầu lại</button></dialog>
+<script src="three.js"></script><script src="vf8.js?v=city1"></script><script src="map.js?v=city1"></script><script src="game.js?v=swipe1"></script></html>
