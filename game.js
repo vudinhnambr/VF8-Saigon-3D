@@ -509,7 +509,7 @@ $('view').onclick=()=>{arrival=0;if(backing){message('Nhả nút Lùi để đ�
  mode=(mode+1)%(v===0?4:3);message(cameraNames[mode])};
 
 function pauseGame(){
- paused=!paused;last=0;resetInput();if(paused){silence();settings();$('menu').showModal()}else $('menu').close();
+ paused=!paused;last=0;resetInput();if(paused){silence();settings();$('menu').showModal()}else{silence();$('menu').close()}
 }
 $('menu').oncancel=e=>{e.preventDefault();pauseGame()};
 $('pause').onclick=$('resume').onclick=pauseGame;$('reset').onclick=()=>{try{localStorage.removeItem('vf8save')}catch{}location.reload()};

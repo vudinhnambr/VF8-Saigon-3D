@@ -200,8 +200,9 @@ function soundStart(){
  engine=osc.frequency;gain=amp.gain;gain.value=0;osc.type='sine';osc.connect(amp).connect(ctx.destination);osc.start();
  const src=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
  let data=b.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(.68+.2*Math.sin(i/3407));
- const filter=ctx.createBiquadFilter(),rainGain=ctx.createGain();filter.frequency.value=2900;
- noise=rainGain.gain;noise.value=0;src.buffer=b;src.loop=true;src.connect(filter).connect(rainGain).connect(ctx.destination);src.start();
+ const filter=ctx.createBiquadFilter(),rainGain=ctx.createGain();filter.type='lowpass';filter.frequency.value=1450;filter.Q.value=.5;
+ const lowCut=ctx.createBiquadFilter();lowCut.type='highpass';lowCut.frequency.value=145;
+ noise=rainGain.gain;noise.value=0;src.buffer=b;src.loop=true;src.connect(lowCut).connect(filter).connect(rainGain).connect(ctx.destination);src.start();
  for(const [key,base] of Object.entries(clips)){
   let bytes=Uint8Array.from(atob(base),c=>c.charCodeAt(0));
   buffers[key]=ctx.decodeAudioData(bytes.buffer).catch(()=>null)
@@ -213,10 +214,12 @@ function mixSound(){
  const speed=Math.abs(v);
  engine.setTargetAtTime(72+speed*14,ctx.currentTime,.06);
  gain.setTargetAtTime(on?Math.min(.06,speed*.009):0,ctx.currentTime,.05);
- noise.setTargetAtTime(on&&rainfall?.095:0,ctx.currentTime,.12)
+ const rainGain=on&&rainfall?.095*rainVolume/100*(gpsSpeaking?.20:1):0;
+ noise.setTargetAtTime(rainGain,ctx.currentTime,gpsSpeaking?.04:.22)
 }
 function silence(){
- voiceId++;if(voiceNode){voiceNode.stop();voiceNode=null}
+ voiceId++;clearTimeout(voiceTimer);gpsSpeaking=false;activePhrase=null;
+ if(voiceNode){voiceNode.stop();voiceNode=null}
  window.speechSynthesis?.cancel();mixSound()
 }
 function horn(){
@@ -228,16 +231,78 @@ function horn(){
   o.connect(g).connect(ctx.destination);o.start();o.stop(now+.35)
  }
 }
-const spoken={left:'Rẽ trái',right:'Rẽ phải',straight:'Đi thẳng',gps:'Đi theo chỉ dẫn',stop:'Dừng xe bên phải',red:'Đèn đỏ',back:'Lùi xe',pickup:'Đi đón khách',drop:'Đã đón khách',done:'Đã đến nơi'};
-async function say(id){
- if(!voice||!ctx||paused||document.hidden)return;
+// Keep the in-game audio preferences separate from the driver's saved progress.
+const synth=window.speechSynthesis;
+const spoken={
+ left:'Rẽ trái ở phía trước.',right:'Rẽ phải ở phía trước.',straight:'Tiếp tục đi thẳng.',
+ gps:'Đi theo đường trên bản đồ nhé.',stop:'Tấp vào lề phải nhé.',red:'Chú ý, đèn đỏ!',
+ back:'Lùi xe một chút nhé.',pickup:'Mình đi đón khách nhé.',drop:'Đã đón khách.',done:'Đã đến nơi rồi.'
+};
+let gpsSpeaking=false,voiceTimer,activePhrase,voiceList=[];
+function audioPref(key,fallback){
+ try{return localStorage.getItem('nam.'+key)??fallback}catch{return fallback}
+}
+function saveAudio(key,value){
+ try{localStorage.setItem('nam.'+key,value)}catch{}
+}
+let rainVolume=Number(audioPref('rain',15)),voiceChoice=audioPref('speaker','auto');
+if(!Number.isFinite(rainVolume)||rainVolume<0||rainVolume>100)rainVolume=15;
+voice=audioPref('gps','on')!=='off';
+function rainUI(){
+ $('rainVolume').value=rainVolume;
+ $('rainLevel').textContent=rainVolume?rainVolume+'%':'Tắt'
+}
+rainUI();
+$('rainVolume').oninput=e=>{
+ rainVolume=Number(e.target.value);saveAudio('rain',rainVolume);rainUI();mixSound()
+};
+function loadSpeakers(){
+ const picker=$('speaker');
+ voiceList=(synth?.getVoices?.()||[]).filter(v=>/^vi(?:[-_]|$)/i.test(v.lang));
+ const rank=v=>/natural|neural|premium|enhanced/i.test(v.name)?3:/google|microsoft/i.test(v.name)?2:v.default?1:0;
+ voiceList.sort((a,b)=>rank(b)-rank(a));
+ picker.replaceChildren(new Option(voiceList.length?'Tự động · Tiếng Việt':'Tự động · Giọng dự phòng','auto'));
+ voiceList.forEach(v=>picker.add(new Option(v.name,v.voiceURI)));
+ picker.add(new Option('Giọng trong game · Ngoại tuyến','offline'));
+ picker.value=voiceList.some(v=>v.voiceURI===voiceChoice)||voiceChoice==='offline'?voiceChoice:'auto'
+}
+loadSpeakers();synth?.addEventListener?.('voiceschanged',loadSpeakers);
+$('speaker').onchange=e=>{
+ voiceChoice=e.target.value;saveAudio('speaker',voiceChoice);silence();gpsCue=''
+};
+$('listen').onclick=()=>{soundStart();say('right',true)};
+function finishVoice(seq){
+ if(seq!==voiceId)return;
+ clearTimeout(voiceTimer);activePhrase=null;voiceNode=null;gpsSpeaking=false;mixSound()
+}
+async function say(id,preview=false){
+ if((!preview&&(!voice||paused))||!ctx||document.hidden)return;
  silence();const seq=voiceId;
- const buffer=await buffers[id];if(seq!==voiceId)return;
- if(buffer){
-  voiceNode=ctx.createBufferSource();voiceNode.buffer=buffer;voiceNode.connect(ctx.destination);voiceNode.start()
- }else if(window.speechSynthesis){
-  let phrase=new SpeechSynthesisUtterance(spoken[id]);phrase.lang='vi-VN';speechSynthesis.speak(phrase)
+ gpsSpeaking=true;mixSound();
+ let usedBackup=false;
+ async function backup(){
+  if(seq!==voiceId||usedBackup)return;
+  usedBackup=true;clearTimeout(voiceTimer);
+  if(activePhrase){activePhrase=null;synth.cancel()}
+  const buffer=await buffers[id];if(seq!==voiceId)return;
+  if(!buffer){finishVoice(seq);return}
+  const node=voiceNode=ctx.createBufferSource();
+  node.buffer=buffer;node.connect(ctx.destination);
+  node.onended=()=>finishVoice(seq);node.start()
  }
+ const selected=voiceList.find(v=>v.voiceURI===voiceChoice)||voiceList[0];
+ if(voiceChoice==='offline'||!selected||!window.SpeechSynthesisUtterance)return backup();
+ try{
+  const phrase=activePhrase=new SpeechSynthesisUtterance(spoken[id]);
+  phrase.lang='vi-VN';phrase.voice=selected;phrase.rate=.98;phrase.volume=.9;
+  phrase.onstart=()=>{if(seq===voiceId&&!usedBackup){
+   clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>{if(seq===voiceId)silence()},6500)
+  }};
+  phrase.onend=()=>{if(!usedBackup)finishVoice(seq)};
+  phrase.onerror=backup;
+  voiceTimer=setTimeout(backup,1800);
+  synth.speak(phrase)
+ }catch{return backup()}
 }
 function announce(){
  if(!goal||arrival||panelOpen||!ctx)return;
@@ -270,6 +335,7 @@ function toggleRadio(){
  settings();message('Radio đêm · '+(radio?'Bật':'Tắt'))
 }
 function settings(){
+ loadSpeakers();
  write('audio','Âm xe · '+(audio?'Bật':'Tắt'));write('voice','GPS giọng Việt · '+(voice?'Bật':'Tắt'));
  write('cycle','Ngày đêm tự động · '+(cycle?'Bật':'Tắt'));
  if($('radioBtn'))write('radioBtn','Radio đêm · '+(radio?'Bật':'Tắt'));
@@ -277,7 +343,7 @@ function settings(){
  write('stats','Đã chạy '+tripsDone+' cuốc · Đánh giá '+avg+'★ · Combo '+streak+' · Đèn đỏ '+fines+' · Lấn làn '+laneFines+' · Tốc độ '+speedFines)
 }
 $('audio').onclick=()=>{audio=!audio;settings()};
-$('voice').onclick=()=>{voice=!voice;silence();gpsCue='';settings()};
+$('voice').onclick=()=>{voice=!voice;saveAudio('gps',voice?'on':'off');silence();gpsCue='';settings()};
 $('cycle').onclick=()=>{cycle=!cycle;settings()};
 $('radioBtn')&&($('radioBtn').onclick=toggleRadio);
 $('radio')&&($('radio').onclick=toggleRadio);

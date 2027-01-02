@@ -190,3 +190,9 @@ body.resting #driveUI,body.resting #toast,body.resting #reward{display:none}
  #turns{left:calc(50% - 84px);top:calc(var(--pad) + 40px)}
  #turns button{width:36px}
 }
+
+#soundPanel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px;border-radius:13px;background:#12293c;font-size:12px}
+#soundPanel input,#soundPanel select{width:100%;min-width:0;accent-color:var(--cyan)}
+#soundPanel input{margin:0;height:29px;touch-action:none}
+#soundPanel select,#soundPanel button{background:#071727;color:white;font:inherit;border:1px solid #426077;border-radius:8px;padding:8px 5px;margin:0}
+#soundPanel button,#rainLevel{color:#80ffef;text-align:center;font-weight:bold}

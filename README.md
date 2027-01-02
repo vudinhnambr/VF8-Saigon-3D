@@ -1,6 +1,6 @@
 # VF 8 • Sài Gòn Taxi
 
-[Chơi trên trình duyệt](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=street6) · [Sơ đồ UI, bảng màu và cách tích hợp](UI.md)
+[Chơi trên trình duyệt](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=quiet14) · [Sơ đồ UI, bảng màu và cách tích hợp](UI.md)
 
 Game lái taxi điện 3D dùng Three.js và HTML5. Mạng đường 16 giao lộ, 6 điểm đón trả, 2 quán ăn, 2 nhà nghỉ và các khoản tiền đều được mô phỏng. Khoảng cách, vị trí, thông số xe và mức phạt chỉ dùng trong trò chơi.
 
@@ -35,6 +35,10 @@ Game lái taxi điện 3D dùng Three.js và HTML5. Mạng đường 16 giao l�
 5. Sau khi khách đã xuống xe và đến điểm hẹn, bấm **Hoàn thành chuyến đi** để nhận cước cùng 5.000 ₫ thưởng. Cước bắt đầu từ 20% giá dự kiến và tăng theo quãng đường, tối đa bằng giá trên thẻ.
 
 Chạm biểu tượng màn hình hoặc chạm trực tiếp màn hình trên táp-lô để chỉnh xe. Bảng mở rộng tạm dừng xe. Chọn ngày, đêm, mưa hoặc trời khô sẽ chuyển sang điều khiển thời tiết thủ công. Bật lại chu kỳ tự động trong menu tạm dừng. Âm thanh bắt đầu sau lần chạm hoặc nhấn phím đầu tiên.
+
+## Âm thanh
+
+Vào **Tạm dừng** để chỉnh **Tiếng mưa** từ 0 đến 100%. Mặc định là 15%, tự giảm thêm 80% khi GPS nói. Chọn **Giọng GPS** rồi bấm **Nghe thử**. Chế độ tự động ưu tiên giọng tiếng Việt do trình duyệt cung cấp. Một số giọng cần mạng. Khi không có giọng phù hợp hoặc giọng máy không khởi động được, game dùng câu đọc ngoại tuyến có sẵn. Các lựa chọn được lưu trên trình duyệt.
 
 ## Điều khiển
 
