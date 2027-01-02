@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07111e"><title>VF 8 • Sài Gòn Taxi</title>
-<link rel="stylesheet" href="ui.css?v=night5"></head>
+<link rel="stylesheet" href="ui.css?v=street6"></head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
  <symbol id="logo" viewBox="0 0 40 24"><path d="M1 3 11 6 20 20 29 6 39 3 31 9 20 23 9 9Z" fill="currentColor" stroke="none"/><path d="M6 2 14 4 20 13 26 4 34 2 27 6 20 17 13 6Z" fill="currentColor" stroke="none"/></symbol>
@@ -24,7 +24,7 @@
  <aside><button id="mapOpen" aria-label="Chọn tuyến đường"><canvas id="mini" width="384" height="202"></canvas></button>
  <div id="label"></div><strong id="place"></strong><div id="info"></div><button id="offerOpen"></button></aside>
  <section id="junction"><div id="signal"><i></i><b></b></div><div id="guide"></div></section>
- <nav><div id="earn"><small>DOANH THU</small><b id="cash">0 ₫</b></div>
+ <nav><div id="earn"><small>SỐ DƯ</small><b id="cash">0 ₫</b></div>
  <div><button id="screen" title="Màn hình VF 8 (T)"><svg><use href="#tabletIcon"/></svg></button><button id="view" title="Góc nhìn (C)"><svg><use href="#cam"/></svg></button><button id="expand" title="Toàn màn hình"><svg><use href="#expandIcon"/></svg></button><button id="pause" title="Tạm dừng">Ⅱ</button></div><div id="needs">
  <button id="food" title="Chỉ đường đi ăn (1)"><svg><use href="#bowl"/></svg><span>No bụng</span><b id="foodValue"></b><i></i></button>
  <button id="sleep" title="Chỉ đường đến nhà nghỉ (2)"><svg><use href="#moon"/></svg><span>Năng lượng</span><b id="sleepValue"></b><i></i></button>
@@ -69,7 +69,7 @@
   </div>
  </section>
 </div>
-<section id="restCard" hidden role="status"><div class="spread"><strong id="restTitle"></strong><b id="restCount"></b></div><div><i id="restFill"></i></div><span id="restHint"></span></section>
+<section id="restCard" hidden role="status"><div class="spread"><strong id="restTitle"></strong><b id="restCount"></b></div><div><i id="restFill"></i></div><div class="spread"><span id="restHint"></span><button id="restSkip">Bỏ qua ›</button></div></section>
 <div id="welcome" hidden><b id="phase"></b><button id="skip">Bỏ qua ›</button></div><div id="toast" hidden role="status"></div><div id="reward" hidden></div>
 <dialog id="chart"><div class="atlas"><div><small>BẢN ĐỒ  /  SÀI GÒN</small><canvas id="bigmap" width="720" height="675"></canvas></div><div><h2 id="tripName"></h2><p id="mapHint"></p><div id="choices"></div><button class="primary" id="closeMap">Trở lại</button></div></div></dialog>
 <dialog id="menu"><small>VF 8　 /　 CÀI ĐẶT</small><h2>Tạm dừng</h2>
@@ -77,5 +77,5 @@
 <div class="grid"><button id="audio"></button><button id="voice"></button><button id="quality"></button><button id="cycle"></button><button id="full">Toàn màn hình</button><button id="reset">Bắt đầu lại</button></div>
 <p>Chạm No bụng (1) hoặc Năng lượng (2) để tìm quán ăn, nhà nghỉ. Dưới 50% phải nghỉ trước khi nhận cuốc tiếp theo.</p><p id="stats"></p><p>WASD lái · Q/E/X chọn hướng · R lùi · H còi · T màn hình · M bản đồ · C camera · P dừng · F toàn màn hình</p>
 <button id="resume" class="primary">Tiếp tục</button></dialog>
-<script src="three.js"></script><script src="vf8.js?v=night5"></script><script src="map.js?v=night5"></script><script src="details.js?v=night5"></script><script src="game.js?v=night5"></script><script src="voice.js?v=night5"></script><script src="systems.js?v=night5"></script><script src="boarding.js?v=night5"></script><script src="ui.js?v=night5"></script>
+<script src="three.js"></script><script src="vf8.js?v=street6"></script><script src="map.js?v=street6"></script><script src="details.js?v=street6"></script><script src="game.js?v=street6"></script><script src="voice.js?v=street6"></script><script src="systems.js?v=street6"></script><script src="boarding.js?v=street6"></script><script src="breaks.js?v=street6"></script><script src="ui.js?v=street6"></script>
 </body></html>

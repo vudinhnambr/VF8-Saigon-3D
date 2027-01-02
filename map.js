@@ -43,7 +43,11 @@ const jobs=routes.map(([a,b,fare])=>{
 let edge=sites[0].e,t=25,plan=[edge],chosen=null,locked=null,tail=[],goal=null,violation=false;
 function reroute(){
  goal=state>=4?restSite:state===1||state===2?sites[routes[n][state-1]]:null;
- plan=goal?pathTo(edge,goal.e,t>goal.t+38):[edge];
+ const forced=locked||chosen;
+ if(!goal)plan=[edge];
+ else if(forced&&(edge!==goal.e||t>goal.t+38))plan=[edge,...pathTo(forced,goal.e)];
+ else plan=pathTo(edge,goal.e,t>goal.t+38);
+ gpsCue='';prevMap='';
 }
 function nextEdge(){
  const opts=options(edge);
@@ -54,7 +58,10 @@ function selectTurn(turn){
  if(locked||arrival||state===3||paused)return;
  const e=options(edge).find(f=>sides(edge,f)===turn);
  if(!e)return;
+ const expected=plan[1];
  chosen=chosen===e?null:e;
+ reroute();maps(true);
+ if(goal&&chosen&&chosen!==expected&&plan[1])message('Đã tính lại đường · '+Math.ceil(distance())+' m');
  blink=chosen?turn:0;
  updateTurns();say(chosen?['left','straight','right'][turn+1]:'gps')
 }
@@ -70,7 +77,7 @@ function advance(dz){
    total-=500000;fines++;message('Vượt đèn đỏ   −500.000 ₫');say('red')
   }
  }
- if(t>=L-R&&!locked){locked=nextEdge();updateTurns()}
+ if(t>=L-R&&!locked){locked=nextEdge();reroute();updateTurns()}
  if(t>=L+R){
   tail.push(edge);if(tail.length>6)tail.shift();
   edge=locked;t-=L;locked=chosen=null;violation=false;blink=0;
@@ -79,13 +86,20 @@ function advance(dz){
  if(t<R&&tail.length){
   locked=edge;edge=tail.pop();t+=L;chosen=locked;violation=true;reroute();updateTurns()
  }else if(!tail.length&&t<0){t=0;v=0}
- if(goal&&edge===goal.e&&((old<=144&&t>144)||(old>144&&t<=144)))reroute()
+ if(goal&&edge===goal.e&&((old<=144&&t>144)||(old>144&&t<=144))){
+  reroute();updateTurns();
+  if(t>144)message('Đã qua điểm dừng · GPS dẫn đường vòng lại')
+ }
+}
+function bendPoint(e,next,lane,f){
+ const a=point(e,L-R),b=e.b,c=point(next,R);
+ const theta=e.theta+sides(e,next)*Math.atan2(f,1-f);
+ return {x:(1-f)**2*a.x+2*f*(1-f)*b.x+f*f*c.x+lane*Math.cos(theta),
+  z:(1-f)**2*a.z+2*f*(1-f)*b.z+f*f*c.z+lane*Math.sin(theta),theta}
 }
 function driver(){
  if(!locked||locked.d===edge.d)return {...point(edge,t),theta:edge.theta};
- const f=(t-L+R)/(2*R),a=point(edge,L-R),b=edge.b,c=point(locked,R);
- return {x:(1-f)**2*a.x+2*f*(1-f)*b.x+f*f*c.x,z:(1-f)**2*a.z+2*f*(1-f)*b.z+f*f*c.z,
- theta:edge.theta+sides(edge,locked)*Math.atan2(f,1-f)}
+ return bendPoint(edge,locked,0,(t-L+R)/(2*R))
 }
 function place(o,e,m,lane=0,extra=0){
  let p=point(e,m,lane);o.position.x=p.x;o.position.z=p.z;o.rotation.y=-e.theta+extra
@@ -260,6 +274,7 @@ function buildSite(s){
   {label:'Vào phố Bùi Viện',points:[[0,5],[0,1.2],[1,-3],[.6,-7]]},
   {label:'Vào sảnh Landmark 81',points:[[0,5.9],[0,3.79]],glass:5.62}
  ][k];
+ if(s.kind)s.entry={points:[[0,5.15],[0,3.63]],glass:4.78};
  B(0x425263,0,.075,17.28,6,.138,6.62);
  // Join the drop-off curb to the forecourt, even for stops near the ends of the bay.
  B(0x38485a,-3,.064,17.45,10,.126,9);
@@ -310,6 +325,22 @@ function buildSite(s){
  batch(post);s.post=post;
 }
 const world=group(scene),streets=[],signals=[];
+// Cache LED faces by phase and second. All lamps share these textures.
+const digits=new Map();
+function countdownFace(phase,sec){
+ const key=100*phase+sec;
+ if(!digits.has(key)){
+  const ink=['#47ff98','#ffcf42','#ff495a'][phase];
+  const m=texture(192,144,(c,w,h)=>{
+   c.fillStyle='#030914';c.fillRect(0,0,w,h);
+   c.fillStyle=c.shadowColor=ink;c.shadowBlur=9;
+   c.font='bold 132px monospace';c.textAlign='center';
+   c.fillText(String(sec).padStart(2,'0'),96,119,174)
+  });
+  m.transparent=false;m.fog=false;digits.set(key,m)
+ }
+ return digits.get(key)
+}
 function buildCity(){
  // Share meshes between street sections. Leave a square open at each junction.
  for(const b of blocks)scene.remove(b);
@@ -342,7 +373,16 @@ function buildCity(){
    box(post,0xbed4e8,8.21,4.43,10,3.83,.94,.118);
    panel(post,sign(streetName,'#134896','#ffffff',73),8.21,4.43,10.071,3.76,.87);
    let bulbs=[0,1,2].map(j=>mesh(post,new T.CircleGeometry(.315,12),0x234059,5.5-j*.8,5.97,10.22));
-   lights.push({d,bulbs})
+   box(post,0x526781,3.39,6.64,10,1.71,.106,.1);
+   box(post,0x101a27,2.702,6.03,10,1.37,1.16,.42);
+   box(post,0x253345,2.702,6.63,10.24,1.5,.08,.62);
+   const counter=panel(post,countdownFace(0,9),2.702,6.03,10.222,1.31,1.06);
+   for(const bulb of bulbs){
+    const p=bulb.position;
+    box(post,0x172235,p.x,p.y+.38,10.31,.74,.066,.51);
+    mesh(post,new T.TorusGeometry(.338,.033,6,24),0x283542,p.x,p.y,10.237)
+   }
+   lights.push({d,bulbs,counter})
   }
   signals.push({node,stand,lights})
  }
@@ -367,15 +407,16 @@ function scenery(){
  }
  for(let {node,stand,lights} of signals){
   stand.visible=Math.hypot(node.x-pos.x,node.z-pos.z)<160;
-  if(stand.visible)for(let {d,bulbs} of lights){
-   let phase=signal(node,d).phase;
+  if(stand.visible)for(let {d,bulbs,counter} of lights){
+   const {phase,sec}=signal(node,d);
+   counter.material=countdownFace(phase,sec);
    bulbs.forEach((o,i)=>o.material=basic(i===phase?[0x30ff98,0xffc644,0xff284a][i]:0x263547))
   }
  }
  stop.visible=!!goal&&distance()<138;
  if(stop.visible)place(stop,goal.e,goal.t,6.6);
  for(const a of cars){
-  place(a.p,a.e,a.t,a.l,a.yaw||0);
+  placeTraffic(a);
   a.indicator.visible=!!a.merge&&a.merge.elapsed%.6<.34;
   if(a.merge)a.indicator.position.x=Math.sign(a.merge.to-a.merge.from)*(a.bike?.145:.741);
   const r=relative(a.p.position,pos);a.dx=r.x-x;a.d=r.d;

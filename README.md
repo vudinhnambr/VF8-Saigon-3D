@@ -1,6 +1,6 @@
 # VF 8 • Sài Gòn Taxi
 
-[Chơi trên trình duyệt](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=night5) · [Sơ đồ UI, bảng màu và cách tích hợp](UI.md)
+[Chơi trên trình duyệt](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=street6) · [Sơ đồ UI, bảng màu và cách tích hợp](UI.md)
 
 Game lái taxi điện 3D dùng Three.js và HTML5. Mạng đường 16 giao lộ, 6 điểm đón trả, 2 quán ăn, 2 nhà nghỉ và các khoản tiền đều được mô phỏng. Khoảng cách, vị trí, thông số xe và mức phạt chỉ dùng trong trò chơi.
 
@@ -8,8 +8,15 @@ Game lái taxi điện 3D dùng Three.js và HTML5. Mạng đường 16 giao l�
 
 - **No bụng** và **Năng lượng** bắt đầu ở 100% mỗi lần mở game. Hai chỉ số giảm khi xe di chuyển, tách biệt với pin VF 8. Nút hình bát và mặt trăng xuất hiện trên màn hình trung tâm và góc phải màn hình lái xe.
 - Dưới 50%, thanh tương ứng chuyển đỏ. Nếu đã nhận cuốc, hãy trả khách và nhận tiền như bình thường. Game sẽ tạm ngừng gửi cuốc mới và tự dẫn đường. Khi cả hai thanh cùng thấp, ưu tiên thanh thấp hơn, sau đó GPS dẫn đến chỗ tiếp theo nếu cần.
-- **Ăn** tại Phở Đêm hoặc Cơm Tấm trong 4 giây. **Ngủ** tại nhà nghỉ An Bình hoặc Sao Mai trong 6 giây. Dừng hẳn ở ô xanh bên phải và nhả nút Lùi để bắt đầu. Mỗi lần nghỉ hồi thanh tương ứng lên 100% và không mất tiền.
+- **Ăn** tại Phở Đêm hoặc Cơm Tấm tốn 30.000 ₫. **Ngủ** tại nhà nghỉ An Bình hoặc Sao Mai tốn 80.000 ₫. Giá hiển thị trên bảng chỉ đường. Dừng hẳn ở ô xanh bên phải rồi nhả Lùi để bắt đầu. Game trừ tiền một lần khi cảnh bắt đầu. Số dư có thể âm để tài xế vẫn đi nghỉ được.
+- Tài xế mở cửa, xuống xe, đi vào đúng quán hoặc nhà nghỉ. Sau bữa ăn hoặc giấc ngủ, tài xế quay về ghế lái và thanh tương ứng hồi lên 100%. Chạm **Bỏ qua**, nhấn Enter hoặc nút A để kết thúc cảnh với cùng chi phí.
 - Muốn nghỉ sớm khi chưa nhận cuốc, chạm vào thanh hoặc nhấn 1 để đi ăn, 2 để đi ngủ. Chạm lại để hủy nếu cả hai thanh vẫn từ 50% trở lên.
+
+## GPS và đèn giao thông
+
+- Bản đồ nhỏ xoay theo đầu xe. Đường xanh dương khi lái tự do thể hiện hướng xe sẽ đi. Đường xanh ngọc khi nhận cuốc hoặc đi nghỉ nối xe với điểm dừng. Bản đồ lớn và màn hình trung tâm vẫn cho xem trước tuyến của cuốc được đề nghị.
+- Bấm hướng khác trước ngã tư để tính lại lộ trình và số mét còn lại. Bấm lại để hủy trước khi xe bắt đầu rẽ. Khi đi quá vùng dừng, có thể lùi lại, nếu đi quá 38 m thì GPS tự tìm đường vòng.
+- Số giây đếm ngược cạnh bóng đèn trên cột và ở bảng lái dùng chung tín hiệu. Các xe chạy chậm lại trước giao lộ, bật đèn phanh và đi theo đường cong khi rẽ.
 
 ## Đón khách, trả khách và nhường đường
 
@@ -54,4 +61,4 @@ Bố trí phím tay cầm theo chuẩn Xbox. Chạm màn hình một lần nếu
 
 Không cần cài thư viện để chạy game. Mở thư mục dự án, chạy `python -m http.server 8000`, rồi mở http://localhost:8000 trong trình duyệt hỗ trợ WebGL. Chạy `python build.py` để ghép toàn bộ mã, hiệu ứng và tiếng nói vào một tệp `VF8-Saigon-3D.html` chơi ngoại tuyến.
 
-Các tệp giao diện chính gồm [index.html](index.html), [ui.css](ui.css) và [ui.js](ui.js). Logic mô phỏng nằm trong [game.js](game.js), [systems.js](systems.js), [map.js](map.js), [vf8.js](vf8.js), [boarding.js](boarding.js) và [details.js](details.js). [voice.js](voice.js) chứa lời nhắc tiếng Việt tạo bằng eSpeak NG. Hiệu ứng âm thanh dùng Web Audio. [LICENSE](LICENSE) đi kèm thư viện Three.js.
+Các tệp giao diện chính gồm [index.html](index.html), [ui.css](ui.css) và [ui.js](ui.js). Logic mô phỏng nằm trong [game.js](game.js), [systems.js](systems.js), [map.js](map.js), [vf8.js](vf8.js), [boarding.js](boarding.js), [breaks.js](breaks.js) và [details.js](details.js). [voice.js](voice.js) chứa lời nhắc tiếng Việt tạo bằng eSpeak NG. Hiệu ứng âm thanh dùng Web Audio. [LICENSE](LICENSE) đi kèm thư viện Three.js.

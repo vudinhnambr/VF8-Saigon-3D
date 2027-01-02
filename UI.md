@@ -1,6 +1,6 @@
 # Giao diện VF 8
 
-[Chơi thử](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=night5) · [Hướng dẫn và phím tắt](README.md)
+[Chơi thử](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=street6) · [Hướng dẫn và phím tắt](README.md)
 
 Màn hình trung tâm dùng HTML5, CSS Grid, SVG và Canvas 2D. Three.js dựng mô hình xe 3D, đường phố và nội thất. Màn hình trong khoang lái dùng CanvasTexture và một vùng chạm định vị qua camera 3D. Chạm vào đó để mở phiên bản lớn có đầy đủ nút. Bản ngang chia hai cột 35% và 65% trong khung 16:9. Bản dọc dưới 561 px xếp hai phần theo chiều dọc, giữ tỉ lệ 16:9 trên táp-lô.
 
@@ -16,6 +16,7 @@ Màn hình trung tâm dùng HTML5, CSS Grid, SVG và Canvas 2D. Three.js dựng 
 | [game.js](game.js) | Vật lý, vuốt, camera, góc nhìn, phản chiếu và vòng lặp cập nhật |
 | [systems.js](systems.js) | Pin, tái sinh, âm xe, còi, mưa, giọng nói, xe NPC, xi-nhan, ngày đêm |
 | [boarding.js](boarding.js) | Khớp nhân vật, cửa có bản lề, đường đi và camera đón trả khách và tám mẫu trang phục |
+| [breaks.js](breaks.js) | Chi phí, đường đi bộ hai chiều, hoạt cảnh ăn và ngủ, góc nhìn nội thất |
 | [details.js](details.js) | Ban công, cây, dây điện, xe máy, biển hiệu và bóng đổ |
 | [voice.js](voice.js) | 10 đoạn giọng đọc tiếng Việt được đóng gói sẵn |
 | [three.js](three.js) | Thư viện WebGL cục bộ |
@@ -55,7 +56,7 @@ Các tên có dấu # là ID thực trong HTML. Những nhóm con theo thứ t�
   - footer chứa #alerts với #leftLed, #lightLed, #blind, #rightLed. Bên dưới là #gear, #speed và #gauge.
   - #finishQuick dùng chung hàm thanh toán với #finish.
 - **Lớp phản hồi và hộp thoại**
-  - #restCard hiển thị #restTitle, #restCount, #restFill và #restHint khi ăn hoặc ngủ.
+  - #restCard hiển thị #restTitle, #restCount, #restFill, #restHint và nút #restSkip trong suốt lần nghỉ.
   - #welcome hiển thị #phase và #skip trong lúc tài xế mở cửa.
   - #toast báo sự kiện và #reward hiển thị tiền sau chuyến.
   - #chart chứa #bigmap, #tripName, #mapHint, #choices, #closeMap.
@@ -84,13 +85,13 @@ Các tên có dấu # là ID thực trong HTML. Những nhóm con theo thứ t�
 | 1 | Đi đón | Dừng bên phải trong khoảng 9,5 m quanh điểm đón và nhả Lùi. Chuyển sang 2 sau khi khách lên xe hoặc khi bấm Bỏ qua. |
 | 2 | Chở khách | Đồng hồ tăng theo quãng đường. Dừng đúng vùng trả để tài xế xuống mở cửa. Chuyển sang 3 khi khách đi tới điểm đích hoặc bấm Bỏ qua. |
 | 3 | Chờ xác nhận | Bấm hoàn thành để ghi cước và thưởng một lần, rồi trở về 0 hoặc dẫn đi nghỉ nếu cần. |
-| 4 | Đi ăn | Dừng trong ô xanh đúng quán, sau 4 giây hồi mức no lên 100%. |
-| 5 | Đi ngủ | Dừng trong ô xanh đúng nhà nghỉ, sau 6 giây hồi năng lượng lên 100%. |
+| 4 | Đi ăn | Dừng đúng quán trừ 30.000 ₫. Hồi độ no khi trở về xe hoặc bỏ qua. |
+| 5 | Đi ngủ | Dừng đúng nhà nghỉ trừ 80.000 ₫. Hồi năng lượng khi trở về xe hoặc bỏ qua. |
 
-- `driveNeeds()` cập nhật khi xe chạy. `needKind()` chọn chỉ số thấp nhất dưới 50%. `guideTo()` tìm điểm dịch vụ theo chiều giao thông, `tickRest()` kiểm tra lại sau khi phục hồi rồi chuyển sang 0, 4 hoặc 5. Chỉ trạng thái 0 phát cuốc mới.
+- `driveNeeds()` cập nhật khi xe chạy. `needKind()` chọn chỉ số thấp nhất dưới 50%. `guideTo()` tìm điểm dịch vụ theo chiều giao thông, `tickRest()` kiểm tra lại khi kết thúc cảnh qua `finishRest()` rồi chuyển sang 0, 4 hoặc 5. Chỉ trạng thái 0 phát cuốc mới.
 - `selectGuest()` thay khách khi tạo đề nghị, giữ nguyên người trong suốt cuốc. `planExit()` nối vị trí thực tế của xe với lối vào công trình, `leaving()` điều khiển bước đi và cửa sảnh.
 
-- `drawMap()` vẽ từ cùng đồ thị với `pathTo()`. `renderDash()` cập nhật mặt táp-lô khi xe di chuyển. `dashPosition()` chiếu tọa độ vùng chạm theo camera.
+- `drawMap()` vẽ từ cùng đồ thị với `pathTo()`. `reroute()` ghép hướng đã chọn và tuyến còn lại. `roadTrace()` tính đường cong theo xe. `countdownFace()` lưu các mặt số LED theo pha và số giây của `signal()`. `renderDash()` cập nhật mặt táp-lô khi xe di chuyển. `dashPosition()` chiếu tọa độ vùng chạm theo camera.
 - `offerClock()` dùng thời gian thực giữa các khung hình. Mở bản đồ lớn hoặc tạm dừng sẽ dừng đếm. Thẻ mới trượt lên trong 440 ms theo đường cong cubic-bezier(0.18, 0.9, 0.28, 1).
 - `ui()` cập nhật tốc độ, đồng hồ cước, pha đèn, xi-nhan và điểm mù. `updateEnergy()` tính mức ga và thu hồi. Vạch xanh dương mở sang phải, vạch xanh lá mở sang trái.
 - `advance()` trừ 500.000 ₫ tại vạch đỏ theo chiều tiến và khóa lần phạt trong cùng một lượt đi qua giao lộ. `finish()` chỉ nhận lệnh ở trạng thái 3. Hiệu ứng thưởng kéo dài 2,4 giây.

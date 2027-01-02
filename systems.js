@@ -23,7 +23,7 @@ function environment(){
  hemi.intensity=1.55+daylight*1.8;
  solid.color.setRGB(1+.45*daylight,1+.47*daylight,1+.48*daylight);
  wet.uniforms.sky.value=daylight;wet.uniforms.beam.value=head?1:0;wet.uniforms.storm.value=+rainfall;
- const glassOn=!boarding&&mode===1&&!arrival&&!backing;
+ const glassOn=!restTime&&!boarding&&mode===1&&!arrival&&!backing;
  $('windshield').classList.toggle('wet',glassOn&&rainfall&&!wiper);
  $('windshield').classList.toggle('wiping',glassOn&&wiper);
  indicators.forEach((o,i)=>o.visible=turnSignal()===i*2-1&&time%.8<.42)
@@ -43,7 +43,7 @@ function setupTraffic(){
   }
   if(i===2){a.e=edgeAt(9,2);a.t=96}
   if(i===27){a.e=sites[0].e;a.t=39;a.l=6.25}
-  a.indicator=box(a.p,0xffb527,0,a.bike?.768:.787,a.bike?.783:2.051,a.bike?.106:.188,.095,.039);
+  a.indicator=box(a.p,0xffb527,0,a.bike?.721:.788,a.bike?.865:2.118,a.bike?.106:.188,.095,.039);
   a.indicator.visible=false
  })
 }
@@ -58,7 +58,7 @@ function gapOpen(a,to){
  })
 }
 function makeWay(){
- if(backing||paused||panelOpen||arrival||boarding||state===3)return;
+ if(restTime||backing||paused||panelOpen||arrival||boarding||state===3)return;
  let heard=false,changingLane=false;
  for(let a of cars){
   if(a.e!==edge||a.t-t<2.2||a.t-t>55||Math.abs(a.l-x)>2.35||a.merge)continue;
@@ -82,22 +82,40 @@ function yieldStep(a,dt){
  a.yaw=-Math.atan((f.to-f.from)*6*u*(1-u)/(a.v*1.4));
  if(u>=1){a.merge=null;a.yaw=0}
 }
+// Use the same bend as the taxi, limiting speed before the turn.
+function trafficExit(e){
+ const opts=options(e);
+ return opts.find(f=>f.d===e.d)||opts[0]
+}
+function placeTraffic(a){
+ const e=a.e;
+ if(a.t>L-R&&trafficExit(e).d!==e.d){
+  const p=bendPoint(e,trafficExit(e),a.l,(a.t-L+R)/(2*R));
+  a.p.position.set(p.x,0,p.z);a.p.rotation.y=-p.theta
+ }else place(a.p,e,a.t,a.l,a.yaw||0);
+ a.p.rotation.z=a.bike?-(a.yaw||0)*.31:0;
+ a.p.rotation.x=a.braking?-.016:0;
+ for(const light of a.lamps)light.material.opacity=a.braking?.99:.37
+}
 function traffic(dt){
  for(const a of cars){
   yieldStep(a,dt);
-  let move=a.v*dt;
-  if(signal(a.e.b,a.e.d).phase!==0&&a.t<=L-18)move=Math.min(move,L-18-a.t);
-  if(a.e===edge&&Math.abs(x-a.l)<1.94){
-   const gap=a.t-t;
-   if(gap<=0)move=Math.min(move,Math.max(0,-gap-5));
-   else if(v>0)v=Math.min(v,Math.max(0,(gap-4.75+move)/dt))
-  }
-  for(let b of cars)if(b!==a&&a.e===b.e&&Math.abs(a.l-b.l)<1.9&&b.t>a.t)
-   move=Math.min(move,Math.max(0,b.t-a.t-5));
+  let room=Infinity;
+  if(a.t<=L-18&&signal(a.e.b,a.e.d).phase!==0)room=L-18-a.t;
+  const inLane=a.e===edge&&Math.abs(x-a.l)<1.94,gap=a.t-t;
+  if(inLane&&gap<=0)room=Math.min(room,-gap-(boarding||restTime?10:5));
+  for(const b of cars)if(b!==a&&a.e===b.e&&Math.abs(a.l-b.l)<1.9&&b.t>a.t)
+   room=Math.min(room,b.t-a.t-5);
+  room=Math.max(0,room);
+  const turning=a.t>L-31&&trafficExit(a.e).d!==a.e.d;
+  const limit=Math.min(turning?7.3:a.v,Math.sqrt(9*room));
+  a.braking=limit<a.speed-.1||room<.5;
+  a.speed=Math.min(limit,a.speed+dt*(a.bike?3.4:2.7));
+  const move=Math.min(room,a.speed*dt);
+  if(inLane&&gap>0&&v>0)v=Math.min(v,Math.max(0,(gap-4.75+move)/dt));
   a.t+=move;
-  if(a.t>L){
-   const opts=options(a.e);
-   a.e=opts.find(f=>a.e.d===f.d)||opts[0];a.t-=L
+  if(a.t>=L+R){
+   a.e=trafficExit(a.e);a.t-=L
   }
  }
 }
@@ -118,7 +136,7 @@ function soundStart(){
 }
 function mixSound(){
  if(!ctx)return;
- const on=!paused&&!panelOpen&&!document.hidden&&audio;
+ const on=!restTime&&!paused&&!panelOpen&&!document.hidden&&audio;
  const speed=Math.abs(v);
  engine.setTargetAtTime(72+speed*14,ctx.currentTime,.06);
  gain.setTargetAtTime(on?Math.min(.06,speed*.009):0,ctx.currentTime,.05);
@@ -209,7 +227,7 @@ function guideTo(kind){
  restSite=services.filter(s=>s.kind===kind).sort((a,b)=>cost(a)-cost(b))[0];
  state=kind;chosen=locked;blink=0;gpsCue='';arrival=0;
  reroute();updateTurns();refreshTrip();
- message((kind===4?'Đi ăn tại ':'Đi ngủ tại ')+restSite.name)
+ message((kind===4?'Đi ăn tại ':'Đi ngủ tại ')+restSite.name+' · '+money(restPrice(kind)))
 }
 function requestBreak(kind){
  if(paused||boarding||restTime)return;
@@ -228,32 +246,4 @@ for(const [id,kind] of [['food',4],['sleep',5]]){
   requestBreak(kind);
   if(state>=4)showPanel(false)
  }
-}
-function startRest(){
- resetInput();backing=false;restTime=state===4?4:6;energy=0;
- silence();document.body.classList.add('resting');
- $('restCard').hidden=false;
- write('restTitle',(state===4?'Đang ăn · ':'Đang ngủ · ')+restSite.name);
- write('restHint',state===4?'Hồi độ no lên 100%':'Hồi năng lượng lên 100%')
-}
-function tickRest(dt){
- restTime=Math.max(0,restTime-dt);
- if(restTime)return;
- const meal=state===4;
- if(meal)fullness=100;else stamina=100;
- $('restCard').hidden=true;document.body.classList.remove('resting');
- resetInput();restSite=null;state=0;gpsCue='';
- if(needKind()){guideTo(needKind());return}
- reroute();updateTurns();newOffer(n);
- message(meal?'Đã ăn no · 100%':'Đã ngủ đủ · 100% năng lượng')
-}
-function restShot(portrait){
- const f=1-restTime/(state===4?4:6);
- const root=restSite.root;
- cam.position.copy(root.localToWorld(V(-2.3,2.4,portrait?24-f*2:17-f*1.4)));
- look.copy(root.localToWorld(V(0,state===4?2.97:4.03,3.5)));
- cam.fov=portrait?83:48;cam.updateProjectionMatrix();
- car.visible=true;cabin.visible=stop.visible=false;
- $('restFill').style.transform='scaleX('+f+')';
- write('restCount',Math.ceil(restTime)+' s')
 }

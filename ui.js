@@ -31,19 +31,42 @@ function dashPosition(){
  const w=innerHeight*.31*dashMount.scale.x/(1.242*Math.tan(cam.fov*pi/360));
  Object.assign(hit.style,{width:w+'px',height:w*9/16+'px',left:((p.x+1)*innerWidth-w)/2+'px',top:((1-p.y)*innerHeight-w*9/16)/2+'px'})
 }
+// Trace the real lane and the selected branch, including the arc through the junction.
+// In free drive only the tablet previews an offer. The HUD shows the road ahead.
+function roadTrace(start){
+ const route=goal?plan:[edge,nextEdge()];
+ const line=[start],lane=x;
+ for(let i=0;i<route.length;i++){
+  const e=route[i],f=route[i+1];
+  if(!f){line.push(point(e,goal?goal.t:78,goal?6.25:lane));break}
+  const a=point(e,L-R,lane),b=point(f,R,lane);
+  const turn=sides(e,f);
+  if(!i&&t>=L-R&&locked){
+   const u=clamp((t-L+R)/(2*R),0,1);
+   for(let j=1;j<=6;j++)line.push(bendPoint(e,f,lane,u+(1-u)*j/6));
+  }else{
+   line.push(a);
+   if(turn)for(let j=1;j<6;j++)line.push(bendPoint(e,f,lane,j/6));
+   line.push(b)
+  }
+ }
+ return line
+}
 function drawMap(canvas,kind){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,full=kind==='full',mini=kind==='mini';
  const resting=state>=4,a=resting?null:sites[routes[n][0]],b=resting?restSite:sites[routes[n][1]],pos=driver();
  const carPoint={x:pos.x+x*Math.cos(pos.theta),z:pos.z+x*Math.sin(pos.theta)};
- const tour=state===3?[b.e]:state?plan:jobs[n][4];
- const trace=[state?carPoint:point(a.e,a.t),...tour.slice(1).map(e=>e.a),point(state===1?a.e:b.e,106)];
+ const preview=!state&&!mini;
+ const trace=preview?[point(a.e,a.t),...jobs[n][4].slice(1).map(e=>e.a),point(b.e,b.t)]:
+  state===3?[carPoint]:roadTrace(carPoint);
+ const free=mini&&!state;
  const xs=trace.map(p=>p.x),ys=trace.map(p=>p.z);
  let cx=(Math.max(...xs)+Math.min(...xs))/2,cy=(Math.max(...ys)+Math.min(...ys))/2;
  let scale=Math.min(w/(Math.max(...xs)-Math.min(...xs)+200),h*.39/(Math.max(...ys)-Math.min(...ys)+65),3.2);
  if(full){cx=cy=288;scale=.79}
  if(mini){cx=carPoint.x;cy=carPoint.z;scale=.88}
  c.setTransform(1,0,0,1,0,0);c.fillStyle='#0d2133';c.fillRect(0,0,w,h);
- c.translate(w/2,h*(full||mini?.5:.33));c.scale(scale,scale);c.translate(-cx,-cy);
+ c.translate(w/2,h*(mini?.69:full?.5:.33));if(mini)c.rotate(-pos.theta);c.scale(scale,scale);c.translate(-cx,-cy);
  function line(points,col,size){
   c.beginPath();for(const p of points)c.lineTo(p.x,p.z);
   c.strokeStyle=col;c.lineWidth=size;c.lineCap='round';c.lineJoin='round';c.stroke()
@@ -61,11 +84,11 @@ function drawMap(canvas,kind){
  line(river,'#185675',65);line(river,'#104263',57);
  for(let e of edges)if(e.d<2){line([e.a,e.b],'#36526a',15);line([e.a,e.b],'#1f394f',11)}
  c.shadowColor='#00ffe8';c.shadowBlur=mini?7:16;
- line(trace,'#00d2b8',Math.max(5,9/scale));c.shadowBlur=0;
- line(trace,'#87ffeb',Math.max(1,2/scale));
+ line(trace,free?'#399de3':'#00d2b8',Math.max(5,9/scale));c.shadowBlur=0;
+ line(trace,free?'#b7defe':'#87ffeb',Math.max(1,2/scale));
  for(let s of places){
-  const p=point(s.e,s.t),active=s===b||s===a&&state<=1;
-  const color=s.kind?(s.kind===4?'#ffc16c':'#bdaaff'):s===b?'#ffc052':active?'#00d2b8':'#7798ad';
+  const p=point(s.e,s.t),active=!free&&(s===b||s===a&&state<=1);
+  const color=s.kind?(s.kind===4?'#ffc16c':'#bdaaff'):!free&&s===b?'#ffc052':active?'#00d2b8':'#7798ad';
   const r=(active?full?9:mini?8:15:full?5:4)/scale;
   c.beginPath();c.arc(p.x,p.z,r,0,2*pi);c.fillStyle=color;c.fill();c.strokeStyle='#091b2e';c.lineWidth=3/scale;c.stroke();
   if(!mini&&(full||active)){
@@ -100,7 +123,7 @@ function renderDash(){
  dashMap.needsUpdate=true
 }
 function maps(force=false){
- const key=[panelOpen,n,state,edge.a.id,edge.d,Math.floor(t),Math.round(x)].join('/');
+ const key=[panelOpen,n,state,edge.a.id,edge.d,chosen?.d,locked?.d,Math.floor(t*(locked?4:1)),Math.round(x*2)].join('/');
  if(key===prevMap&&!force)return;
  prevMap=key;
  drawMap($('mini'),'mini');
@@ -120,7 +143,7 @@ function refreshTrip(){
  write('pickup',service?'Vị trí của bạn':job[0]);write('dropoff',service?restSite.name:job[1]);
  write('tripStatus',service?needText(state):['●  Cuốc mới','●  Đang đón','●  Đang chở','●  Đã đến nơi'][state]+' · '+name);
  write('length',service?Math.ceil(Math.abs(distance()))+' m · Dừng lề phải':state===2?Math.round(tripMetres)+' m đã đi':job[3]+' m  ·  '+(state===3?'Tổng cước':'Dự kiến'));
- write('fare',service?(state===4?'No bụng ':'Năng lượng ')+needPercent(state===4?fullness:stamina)+'%':money(state>=2?meter():job[2]));
+ write('fare',service?money(restPrice(state)):money(state>=2?meter():job[2]));
  for(const id of ['seconds','decline','take','countdown'])$(id).hidden=!!state;
  $('stars').hidden=state<2||service;$('finish').hidden=state!==3;$('finishQuick').hidden=state!==3;
  $('continueTrip').hidden=state===0||state===3;
@@ -181,7 +204,7 @@ function ui(){
  document.body.classList.toggle('arrive',arrival>0);
  $('finishQuick').hidden=state!==3;
  write('speed',Math.round(Math.abs(v)*3.6));write('gear',gear());write('cash',money(total));
- write('label',['CUỐC MỚI','ĐÓN KHÁCH','TRẢ KHÁCH','ĐÃ ĐẾN','ĐI ĂN','ĐI NGỦ'][state]);
+ write('label',['CUỐC MỚI','ĐÓN KHÁCH','TRẢ KHÁCH','ĐÃ ĐẾN','ĐI ĂN','ĐI NGỦ'][state]+(state>=4?' · '+money(restPrice(state)):''));
  write('place',goal?goal.short:state===3?jobs[n][1]:jobs[n][0]);
  const dist=distance(),stopDist=L-t-18;
  write('info',!state?'→ '+sites[routes[n][1]].short:state===3?money(meter()):Math.abs(dist)<=9.5?(x<5?'Sát lề phải':'Phanh dừng hẳn'):
@@ -248,7 +271,10 @@ $('rim').onlostpointercapture=$('rim').onpointerup=$('rim').onpointercancel=e=>{
  if(wheelTouch?.id===e.pointerId){wheelTouch=null;wheelInput=0}
 };
 function shortcut(k){
- if(restTime&&k!=='p'&&k!=='f')return;
+ if(restTime&&k!=='p'&&k!=='f'){
+  if(!paused&&k==='enter')finishRest();
+  return
+ }
  if(boarding&&k!=='p'&&k!=='f'){
   if(!paused&&(k==='enter'||k==='escape'))endBoarding();
   return

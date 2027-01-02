@@ -91,8 +91,14 @@ function sidewalk(p,s,i){
   for(let j=0;j<12;j++){
    const f=j*2.4,r=.6+1.02*rnd(j+seed),y=4.41+2.37*rnd(j*5+seed);
    if(j<4)rod(p,0x4b4239,[s*xx,3.24,d],[s*xx+Math.sin(f)*r,y,d+Math.cos(f)*r],.085);
-   const leaf=mesh(p,new T.IcosahedronGeometry(1,0),[0x1b4940,0x165343,0x0d3837,0x256152][j%4],s*xx+Math.sin(f)*r,y,d+Math.cos(f)*r);
-   leaf.scale.set(1.37,1.26,1.64)
+   const leaf=mesh(p,new T.IcosahedronGeometry(1,1),[0x1b4940,0x165343,0x0d3837,0x256152][j%4],s*xx+Math.sin(f)*r,y,d+Math.cos(f)*r);
+   leaf.scale.set(1.1,1.04,1.36);
+   for(let n=0;n<4;n++){
+    const a=f+n*2.13;
+    const twig=mesh(p,new T.IcosahedronGeometry(1,0),[0x1d5141,0x26705a,0x295850,0x184644][n],
+     leaf.position.x+Math.cos(a)*.77,y+.41*Math.sin(j*n),leaf.position.z+Math.sin(a)*1.14);
+    twig.scale.set(.62,.56,.77)
+   }
   }
  }
  if(seed%2){

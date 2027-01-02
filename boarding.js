@@ -3,6 +3,15 @@
 let boarding=false,stageTime=0,waitingZ=0;
 let stageLength=12.8;
 const cast=group(scene);
+const driverShade=contact(cast,1.05,.74,.7),guestShade=driverShade.clone();
+cast.add(guestShade);
+function actorShadows(){
+ for(const [person,shadow] of [[chauffeur,driverShade],[rider,guestShade]]){
+  const r=person.root;
+  shadow.visible=r.visible&&r.parent===cast;
+  if(shadow.visible)shadow.position.copy(r.position).y+=.022
+ }
+}
 const fabric=c=>new T.MeshPhongMaterial({color:c,shininess:7,specular:0x151b22});
 // Each accepted booking keeps its passenger until settlement, including both cutscenes.
 // name, top, trousers, shoes, skin, height, hairstyle, accessories
@@ -24,12 +33,12 @@ function selectGuest(){
  rider=guests[guestIndex]??=human(false);
  rider.root.visible=false
 }
-function human(staff){
+function human(staff,person=guestIndex){
  const root=group(cast),hips=group(root),body=group(hips);
  const [,cloth,pants,shoe,skinTone,height,hair,style]=staff?
-  ['',0x009b9c,0x142136,0x09131c,0xce8660,1,'short','staff']:wardrobe[guestIndex];
+  ['',0x009b9c,0x142136,0x09131c,0xce8660,1,'short','staff']:wardrobe[person];
  const sleeve=['jacket','pack','scarf','dress'].includes(style);
- const unitSphere=new T.SphereGeometry(1,10,8);
+ const unitSphere=new T.SphereGeometry(1,staff?20:12,staff?14:8);
  function limb(parent,c,x,y,z,w,h,d){
   const m=mesh(parent,unitSphere,fabric(c),x,y,z);m.scale.set(w,h,d);return m
  }
@@ -37,18 +46,36 @@ function human(staff){
  limb(body,cloth,0,.27,0,.201,.31,.132);
  limb(body,cloth,0,.108,0,.17,.147,.122);
  limb(body,skinTone,0,.55,0,.07,.113,.073);
- const head=group(body,0,.674,0);
+ const head=group(body,0,.674,0),cap=group(head),eyes=group(head,0,.007,0);
  limb(head,skinTone,0,0,0,.109,.148,.116);
- limb(head,skinTone,0,-.012,.111,.017,.022,.017);
+ limb(head,skinTone,0,-.014,.11,.015,.027,.021);
+ limb(head,skinTone,0,-.061,.039,.084,.084,.078);
+ limb(head,0x923f3a,0,-.059,.117,.028,.005,.006);
+ limb(head,0xbb6253,0,-.065,.116,.025,.006,.005);
+ for(const side of [-1,1]){
+  limb(head,0x392829,side*.043,.031,.11,.029,.006,.006).rotation.z=-.1*side;
+  limb(eyes,0xfff0de,side*.044,.007,.105,.019,.0095,.007);
+  limb(eyes,0x261d1b,side*.043,.007,.112,.009,.009,.005);
+  limb(eyes,0xfdfdfa,side*.04,.01,.117,.002,.002,.002);
+  limb(head,0x221820,side*.099,.041,-.015,.022,.056,.066)
+ }
+ if(staff){
+  for(let i=0;i<4;i++)limb(body,0xebffff,0,.37-.062*i,.132,.006,.006,.006);
+  for(let s of [-1,1]){
+   box(body,0x047d82,.104*s,.479,.086,.093,.082,.029).rotation.z=s*.45;
+   rod(hips,0x0c1923,[s*.011,.055,.127],[s*.15,.055,.074],.036)
+  }
+  box(hips,0xbac5cc,0,.055,.137,.048,.032,.009)
+ }
  limb(head,0x231c22,0,.074,-.023,.126,.106,.125);
  limb(head,0x231c22,0,.021,-.068,.112,.123,.073);
  for(let s of [-1,1]){
-  limb(head,0x2a1d1c,s*.044,.006,.109,.009,.009,.007);
+  limb(eyes,0x2a1d1c,s*.044,.006,.109,.009,.009,.007);
   limb(head,skinTone,s*.106,-.015,-.012,.018,.033,.023)
  }
  if(staff){
-  limb(head,0x005960,0,.112,-.002,.13,.089,.139);
-  limb(head,0x008587,0,.083,.116,.139,.015,.089);
+  limb(cap,0x005960,0,.112,-.002,.13,.089,.139);
+  limb(cap,0x008587,0,.083,.116,.139,.015,.089);
   for(let s of [-1,1])rod(body,0xb1ffff,[s*.1,.51,.064],[0,.414,.131],.027);
   box(body,0xeeffff,-.09,.35,.119,.083,.038,.01)
  }else{
@@ -102,12 +129,22 @@ function human(staff){
   limb(thigh,pants,0,-.194,0,.091,.266,.101);
   limb(calf,style==="dress"?skinTone:pants,0,-.203,0,.07,.247,.081);
   limb(calf,shoe,0,-.39,.049,.081,.061,.147);
+  limb(calf,0x707d89,0,-.433,.053,.08,.017,.135);
+  for(let j=0;j<3;j++)box(calf,0x94a1ab,0,-.344,.073+j*.021,.077,.008,.009);
   legs.push({thigh,calf,s});
   const upper=group(body,s*.195,.422,0),fore=group(upper,0,-.282,0);
   limb(upper,cloth,0,-.086,0,.083,.151,.09);
   limb(upper,sleeve?cloth:skinTone,0,-.218,0,.056,.113,.057);
   limb(fore,sleeve?cloth:skinTone,0,-.116,0,.05,.153,.052);
   limb(fore,skinTone,0,-.27,.008,.045,.08,.042);
+  if(staff){
+   limb(upper,0x05545c,0,-.172,0,.077,.021,.077);
+   if(s<0){
+    limb(fore,0x202736,0,-.213,0,.055,.024,.054);
+    box(fore,0x589799,-.047,-.215,0,.018,.042,.042)
+   }
+  }
+  limb(fore,skinTone,-s*.033,-.266,.031,.019,.038,.02);
   arms.push({upper,fore,s})
  }
  // Batch each rigid segment, preserving the animated joint hierarchy.
@@ -116,7 +153,10 @@ function human(staff){
  function pose(px,pz,angle,step,motion=0,seated=0,reach=0,lean=0){
   root.position.set(px,px+x>8.55?.14:0,pz);root.rotation.y=angle;
   hips.position.y=.868+motion*.023*Math.cos(step*2)-seated*.305;
-  body.rotation.x=.065+lean;head.rotation.x=-lean*.6;
+  body.rotation.x=.065+lean;head.rotation.set(-lean*.57+.018*Math.cos(step*2)*motion,.04*motion*Math.sin(step),0);
+  eyes.scale.y=1-.88*Math.pow(Math.max(0,Math.cos(time*1.53+height*19)),430);
+  cap.visible=true;
+  body.rotation.y=.079*Math.sin(step)*motion;
   for(let {thigh,calf,s} of legs){
    const swing=s*Math.sin(step);
    thigh.rotation.x=-.075-motion*.51*swing-seated*1.345;
@@ -142,7 +182,7 @@ function human(staff){
   const qb=new T.Quaternion().setFromUnitVectors(up,axis.multiplyScalar(span).sub(elbow).normalize());
   upper.quaternion.slerp(qa,weight);fore.quaternion.slerp(qa.clone().invert().multiply(qb),weight)
  }
- return {root,pose,grasp}
+ return {root,hips,body,head,eyes,cap,legs,arms,pose,grasp}
 }
 const chauffeur=human(true);
 let rider=guests[guestIndex]=human(false);
@@ -267,11 +307,38 @@ function serviceShot(portrait){
  if(walk)followPassenger(t,portrait,walk);
  car.visible=true;cabin.visible=false;stop.visible=false;
  for(const s of places)s.post.visible=false;
- for(const a of cars)if(Math.abs(a.d)<9&&Math.abs(a.dx)<8)a.p.visible=false
+ for(const a of cars)if(Math.abs(a.d)<9&&Math.abs(a.dx)<3.5)a.p.visible=false
 }
 function castFrame(){
  cast.position.x=x;cast.visible=boarding||state===1&&Math.abs(distance())<67;
  if(!cast.visible||boarding)return;
  rider.root.visible=true;chauffeur.root.visible=false;
  rider.pose(9.59-x,-distance(),-1.23,0)
+}
+// Pedestrians keep their own stride and pace on each pavement. Share the rigs
+// across city blocks and only animate those within view.
+const walkers=[];
+for(let i=0;i<6;i++){
+ const actor=human(false,[2,1,4,3,5,0][i]);
+ const anchor=group(world);
+ anchor.add(actor.root);
+ const shade=contact(anchor,1.13,.66,.71);shade.position.y=.154;
+ walkers.push({anchor,actor})
+}
+function streetLife(){
+ for(let i=0;i<walkers.length;i++){
+  const {anchor,actor}=walkers[i];
+  const side=i%2?1:-1,dir=i%3?1:-1;
+  const pace=.96+.15*(i%4);
+  const offset=(i*33+29+dir*time*pace)%196;
+  const cycle=((offset+196)%196);
+  const d=cycle>98?196-cycle:cycle;
+  const along=34+d*1.29,delta=along-t;
+  anchor.visible=(!(boarding||restTime)||side<0)&&delta>-6&&delta<(smooth?60:93)&&Math.abs(delta)>1;
+  if(!anchor.visible)continue;
+  place(anchor,edge,along,side*(i<4?9.53:10.68));
+  const step=time*pace*5.63+2.4*i,sign=dir*(cycle>98?1:-1);
+  actor.pose(0,0,sign>0?pi:0,step,.77);
+  actor.root.position.y=.14
+ }
 }

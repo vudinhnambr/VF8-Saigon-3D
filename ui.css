@@ -169,3 +169,21 @@ body.resting #driveUI,body.resting #toast,body.resting #reward{display:none}
  .vital i{bottom:1.1cqw;height:.62cqw}
 }
 #reward{font-size:clamp(15px,3vw,26px);width:max-content;max-width:94vw;top:40%}
+#restCard{bottom:max(9px,env(safe-area-inset-bottom));padding:10px 15px;width:min(92vw,380px);background:linear-gradient(120deg,#061827f7,#0c2234ec)}
+#restCard>div:nth-child(2){height:4px;margin:7px 0}
+#restSkip{border-radius:10px;color:#88ffe8;padding:6px 10px;font-size:12px}
+#restHint{font-variant-numeric:tabular-nums;color:#def1ff}
+@media(max-height:500px){#restCard{font-size:12px;padding:7px 12px}#restCard>div:nth-child(2){margin:4px 0}#restHint{font-size:11px}}
+/* Leave the line of sight to the mast and its LED display clear. */
+@media(min-width:780px) and (orientation:landscape){
+ #turns{top:var(--pad);left:calc(50% - 187px)}
+}
+@media(min-width:780px) and (max-width:960px) and (orientation:landscape){
+ #turns{left:calc(50% - 154px)}
+ #turns button{width:36px}
+ #junction{font-size:12px;padding:8px}
+}
+@media(min-width:601px) and (max-width:779px) and (orientation:landscape){
+ #turns{left:calc(50% - 84px);top:calc(var(--pad) + 40px)}
+ #turns button{width:36px}
+}
