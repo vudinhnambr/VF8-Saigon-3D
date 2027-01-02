@@ -23,7 +23,7 @@ function environment(){
  hemi.intensity=1.55+daylight*1.8;
  solid.color.setRGB(1+.45*daylight,1+.47*daylight,1+.48*daylight);
  wet.uniforms.sky.value=daylight;wet.uniforms.beam.value=head?1:0;wet.uniforms.storm.value=+rainfall;
- const glassOn=mode===1&&!arrival&&!backing;
+ const glassOn=!boarding&&mode===1&&!arrival&&!backing;
  $('windshield').classList.toggle('wet',glassOn&&rainfall&&!wiper);
  $('windshield').classList.toggle('wiping',glassOn&&wiper);
  indicators.forEach((o,i)=>o.visible=turnSignal()===i*2-1&&time%.8<.42)
@@ -42,10 +42,49 @@ function setupTraffic(){
    a.l=i===3?2.15:6.4
   }
   if(i===2){a.e=edgeAt(9,2);a.t=96}
+  if(i===27){a.e=sites[0].e;a.t=39;a.l=6.25}
+  a.indicator=box(a.p,0xffb527,0,a.bike?.768:.787,a.bike?.783:2.051,a.bike?.106:.188,.095,.039);
+  a.indicator.visible=false
  })
+}
+// Reserve the adjacent lane before starting a lateral move. The normal
+// following-distance and stop-line rules continue to apply throughout.
+function gapOpen(a,to){
+ return !cars.some(b=>{
+  if(a===b||b.e!==a.e)return false;
+  if(Math.min(Math.abs(to-b.l),Math.abs(to-(b.merge?.to??b.l)))>1.95)return false;
+  let d=b.t-a.t,next=d+(b.v-a.v)*1.65;
+  return Math.min(Math.abs(d),Math.abs(next))<6.3||d*next<0
+ })
+}
+function makeWay(){
+ if(backing||paused||panelOpen||arrival||boarding||state===3)return;
+ let heard=false,changingLane=false;
+ for(let a of cars){
+  if(a.e!==edge||a.t-t<2.2||a.t-t>55||Math.abs(a.l-x)>2.35||a.merge)continue;
+  heard=true;
+  a.heardUntil=time+3;
+  if(startMerge(a))changingLane=true
+ }
+ if(heard)message(changingLane?'Xe phía trước đang nhường đường':'Xe phía trước đang chờ khoảng trống')
+}
+function startMerge(a){
+ const to=x>4.2?2.1:6.25;
+ if(a.e!==edge||a.t<t+2||a.t>L-22-a.v*1.7||Math.abs(to-a.l)<2.2||!gapOpen(a,to))return false;
+ a.merge={from:a.l,to,elapsed:0};a.heardUntil=0;return true
+}
+function yieldStep(a,dt){
+ if(!a.merge&&a.heardUntil>time)startMerge(a);
+ if(!a.merge)return;
+ const f=a.merge;f.elapsed+=dt;
+ const u=clamp((f.elapsed-.19)/1.4,0,1);
+ a.l=f.from+(f.to-f.from)*u*u*(3-2*u);
+ a.yaw=-Math.atan((f.to-f.from)*6*u*(1-u)/(a.v*1.4));
+ if(u>=1){a.merge=null;a.yaw=0}
 }
 function traffic(dt){
  for(const a of cars){
+  yieldStep(a,dt);
   let move=a.v*dt;
   if(signal(a.e.b,a.e.d).phase!==0&&a.t<=L-18)move=Math.min(move,L-18-a.t);
   if(a.e===edge&&Math.abs(x-a.l)<1.94){
@@ -90,6 +129,7 @@ function silence(){
  window.speechSynthesis?.cancel();mixSound()
 }
 function horn(){
+ makeWay();
  soundStart();if(!ctx||!audio)return;
  for(let hz of [366,465]){
   const o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime;
@@ -119,7 +159,7 @@ $('horn').onclick=horn;
 function settings(){
  write('audio','Âm xe · '+(audio?'Bật':'Tắt'));write('voice','GPS giọng Việt · '+(voice?'Bật':'Tắt'));
  write('cycle','Ngày đêm tự động · '+(cycle?'Bật':'Tắt'));
- write('stats','Vượt đèn đỏ '+fines+' lần · Phạt 10.000 ₫/lần trong game')
+ write('stats','Vượt đèn đỏ '+fines+' lần · Phạt 500.000 ₫/lần trong game')
 }
 $('audio').onclick=()=>{audio=!audio;settings()};
 $('voice').onclick=()=>{voice=!voice;silence();gpsCue='';settings()};

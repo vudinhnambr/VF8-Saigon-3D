@@ -5,12 +5,13 @@ add(scene,new T.DirectionalLight(0x54eeff,1.8),4,2,-4);
 const rnd=i=>{let a=Math.sin(i*138.43+9)*54378;return a-Math.floor(a)};
 // Combine rigid parts in local space. Wheels and the steering column stay independent.
 const solid=new T.MeshBasicMaterial({vertexColors:true});
+const clothSurface=new T.MeshPhongMaterial({vertexColors:true,specular:0x111519,shininess:9,side:T.DoubleSide});
 const gloss=new T.MeshPhongMaterial({vertexColors:true,specular:0xbbeeff,shininess:42,side:T.DoubleSide});
 function batch(p,traffic=false){
  const groups=new Map(),xyz=V(),normal=V(),mat3=new T.Matrix3();
  for(const o of p.children.slice()){
   if(!o.isMesh||o.material.transparent)continue;
-  const m=o.material, dst=m.map?m:m.isMeshPhongMaterial&&!traffic?gloss:solid;
+  const m=o.material, dst=m.map||m.userData.finish?m:m.isMeshPhongMaterial&&!traffic?(m.shininess===7?clothSurface:gloss):solid;
   if(!groups.has(dst))groups.set(dst,{pos:[],col:[],uv:[],nor:[],idx:[]});
   const a=groups.get(dst),g=o.geometry,off=a.pos.length/3;
   const {position,normal:n,uv}=g.attributes;
@@ -43,7 +44,7 @@ function batch(p,traffic=false){
   if(p===car||p===cabin||p===wheel||wheels.includes(p))part.layers.set(1);
  }
 }
-wheels.forEach(w=>batch(w));batch(car);batch(cabin);batch(wheel);
+doors.forEach(h=>batch(h.door));wheels.forEach(w=>batch(w));batch(car);batch(cabin);batch(wheel);
 cam.layers.enable(1);
 for(const o of car.children)if(o.material?.map&&!o.isSprite)o.layers.set(1);
 const blocks=[],shops=['PHỞ SÀI GÒN','CÀ PHÊ','BÁNH MÌ','SÀI GÒN','BÚN BÒ HUẾ','HỦ TIẾU','TIỆM HOA','TRÀ SỮA','NHÀ HÀNG','BÁNH CUỐN'],neons=['#ff3066','#00ddff','#ffc044','#ba59ff','#25ffdc'];
@@ -55,7 +56,7 @@ const facades=shops.map((s,i)=>{let m=texture(512,1024,(c,w,h)=>{
  c.fillStyle='#070b14';c.fillRect(0,710,512,116);c.shadowColor=c.fillStyle=neons[i%5];c.shadowBlur=17;c.fillRect(0,712,512,6);c.fillRect(0,818,512,6);
  c.textAlign='center';c.font='bold 78px Arial';c.fillText(s,256,792,478);c.shadowBlur=0;
  for(let j=0;j<8;j++){c.fillStyle=j%3?'#ffb76f':'#84c4ef';c.fillRect(j*64,846,58,169);c.fillStyle='#19304799';c.fillRect(j*64,909,58,102);for(let k=0;k<6;k++)c.fillRect(j*64+5,930+k*13,45,5)}
- });m.transparent=false;return m});
+  decorateShop(c,w,h,i);});m.transparent=false;return m});
 // One texture for every shop front instead of a separate binding per sign.
 const atlas=texture(1280,1024,c=>facades.forEach((m,i)=>c.drawImage(m.map.image,(i%5)*256,Math.floor(i/5)*512,256,512)));
 atlas.transparent=false;
@@ -80,7 +81,7 @@ for(let i=0;i<9;i++){
  box(front,0x101b2d,s*17,10,d,10,20,11.9);
  shop(front,k,s*11.95,10,d,11.96,20,-s*pi/2);
  box(front,neons[k%5],s*11.75,4,d,.48,.13,11.94);
- let h=22+rnd(k*3+i)*37;
+ let h=25+rnd(k*3+i)*43;
  box(front,0x101933,s*23,h/2,d,13,h,12);
  for(let n=21;n<h;n+=1.5)box(front,n%3?0x5594bd:0xffad85,s*16.47,n,d,.05,.14,10.8);
  if(j===1){
@@ -88,6 +89,11 @@ for(let i=0;i<9;i++){
  for(let f of [-1,1])shop(front,k,s*10.7,5.4,d+f*.65,.61,3.5,f<0?pi:0);
  box(front,neons[k%5],s*10.36,5.4,d,.07,3.5,1.25)
  }}
+ const detail=group(b);
+ sidewalk(detail,s,i);roadLighting(b,s);
+ batch(detail,true);
+ for(const o of detail.children.slice()){o.userData.shopSide=s>0;o.userData.near=true;b.add(o)}
+ b.remove(detail);
  batch(front);
  for(const o of front.children.slice()){o.userData.shopSide=s>0;b.add(o)}
  b.remove(front);
@@ -140,15 +146,21 @@ fragmentShader:`uniform sampler2D surface,reflection;uniform vec2 res;uniform fl
 void main(){vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;vec2 pos=wp.xz-vec2(0.,offset);
 vec2 grit=texture2D(surface,pos*vec2(.035,.086)).rg;
 float n=grit.r,r=grit.g;
+ float puddles=texture2D(surface,pos*vec2(.0028,.00064)).g;
+ float worn=.5+.5*sin(wp.x*3.+puddles*.85);
+ float film=storm*smoothstep(.08,.93,puddles+.13*worn);
 uv+=vec2(.006*(n-.5),.032*(r-.5)+.018*(n-.5));vec3 col=texture2D(reflection,uv).rgb;
 float d=-wp.z;float light=smoothstep(1.,4.,d)*(1.-smoothstep(4.,25.,d))*(1.-smoothstep(0.,1.6+d*.24,abs(cx-wp.x)));
-vec3 a=vec3(.009,.017,.037)*(.7+n*.6)+col*(.03+storm*(.13+.29*r))+vec3(.18,.22,.25)*light*beam+vec3(.105,.126,.158)*sky;
-gl_FragColor=vec4(mix(a,vec3(.019,.036,.112),smoothstep(45.,165.,d)),1.);
+vec3 a=vec3(.014,.021,.036)*(.47+n*.83+puddles*.24)+col*(.025+storm*(.075+.16*r)+film*.32)+vec3(.18,.22,.25)*light*beam+vec3(.105,.126,.158)*sky;
+a+=vec3(.05,.018,.006)*pow(max(0.,1.-abs(abs(wp.x)-6.5)*.26),2.)*pow(max(0.,cos((wp.z+offset-8.)*.261799)),4.);
+
+ a+=vec3(.106,.003,.004)*smoothstep(2.,2.99,wp.z)*exp(-abs(wp.x-cx)*1.5)*storm*r;
+ gl_FragColor=vec4(mix(a,vec3(.019,.036,.112),smoothstep(45.,165.,d)),1.);
 #include <colorspace_fragment>
 }`});
 const road=panel(scene,wet,0,0,-70,370,260,0,-pi/2);
 let cars=[];
-for(let i=0;i<28;i++){
+for(let i=0;i<42;i++){
  let p=group(scene),s=i%2?1:-1,bike=i%4<2,c=[0xfaa346,0x20bec4,0xcbd7e1,0xbd355c,0x427cd1][i%5];
  if(bike){
  for(let d of [-.53,.53])mesh(p,new T.CylinderGeometry(.3,.3,.155,12),black,0,.31,d).rotation.z=pi/2;
@@ -162,17 +174,37 @@ for(let i=0;i<28;i++){
  for(let f of [-1,1])for(let d of [-1.25,1.26])mesh(p,new T.CylinderGeometry(.35,.35,.21,12),black,f*.845,.353,d).rotation.z=pi/2;
  box(p,0xffe6b9,0,.568,2.01,.47,.12,.02)}
  for(let f of [-1,1]){
- let a=bike?.073:.622,d=s*(bike?.75:2.03),color=s>0?red:0xe4ffff;
+ let a=bike?.073:.622,d=bike?.75:2.03,color=red;
  box(p,color,f*a,.76,d,bike?.12:.47,.095,.025);glow(p,color,f*a,.76,d*1.03,1.65,.82)}
- batch(p,true);p.rotation.y=s<0?pi:0;
+ if(!bike){
+  for(let side of [-1,1]){
+   for(let pos of [-1.25,1.26])mesh(p,new T.CylinderGeometry(.215,.215,.23,12),0x8994a0,side*.846,.353,pos).rotation.z=pi/2;
+   box(p,0x172636,side*.841,1.207,.06,.04,.51,.095);
+   box(p,c,side*.968,1.097,-.878,.214,.095,.138);
+   box(p,0xff344b,side*.616,.778,2.015,.406,.128,.04);
+   box(p,0xe0f6ff,side*.603,.71,-2.011,.389,.132,.04)
+  }
+  box(p,0x202535,0,.414,2.003,1.58,.129,.053);
+  box(p,0x1f2632,0,.478,-2.016,.946,.31,.055)
+ }else{
+  for(let side of [-1,1]){
+   rod(p,0x263344,[side*.128,.847,0],[side*.189,.553,-.232],.142);
+   rod(p,0x2c3847,[side*.189,.553,-.232],[side*.171,.359,.115],.114);
+   box(p,0x0c1422,side*.176,.346,.049,.127,.104,.225);
+   box(p,0x6b7687,side*.338,1.25,-.546,.118,.09,.088)
+  }
+  oval(p,0x142436,0,1.568,-.111,.202,.102,.117,8);
+  box(p,0xe5daae,0,.54,.622,.256,.173,.04)
+ }
+ batch(p,true);p.rotation.y=0;glow(p,0xe8faff,0,.721,bike?-.72:-2.11,1.68,.75);
  cars.push({p,l:s*([2.25,6.4,6.28,2.18][i%4]),d:12+i*7.5,v:s*(i%4<2?8:12),bike})
 }
-let stop=group(scene),person=group(stop,2.62,.14,0);
-for(let s of [-1,1]){box(stop,0x20ffcc,s*1.65,.044,0,.12,.026,19);box(stop,0x20ffcc,0,.045,s*9.5,3.3,.03,.116);box(person,black,s*.123,.41,0,.173,.82,.2)}
-box(person,0xffaf29,0,1.08,0,.47,.66,.32);mesh(person,new T.SphereGeometry(.19,16,12),0xfad4af,0,1.59,0);mesh(person,new T.ConeGeometry(.73,.32,16),0xff3771,0,2.067,0);
-rod(person,chrome,[.236,1,0],[.236,2.05,0],.023);const marker=mesh(stop,new T.ConeGeometry(.55,.851,6),0x23ffce,0,3.4,0);marker.rotation.x=pi;
+const shadeCar=contact(scene,3.46,6.85,.94);
+const stop=group(scene);
+for(let s of [-1,1]){box(stop,0x20ffcc,s*1.65,.044,0,.12,.026,19);box(stop,0x20ffcc,0,.045,s*9.5,3.3,.03,.116);}
+const marker=mesh(stop,new T.ConeGeometry(.55,.851,6),0x23ffce,0,3.4,0);marker.rotation.x=pi;
 glow(stop,0x22ffbe,0,3.39,0,3,3);
-batch(person);
+
 const markerBase=group(stop);
 for(const o of stop.children.slice())if(o.isMesh&&o!==marker)markerBase.add(o);
 batch(markerBase);
@@ -249,7 +281,7 @@ function resetInput(){
  document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
 }
 document.addEventListener('pointerdown',e=>{
- if(panelOpen||paused||arrival||swipe||e.button!==0||keys.left||keys.right||e.target.closest('button,dialog,aside,nav,section'))return;
+ if(boarding||panelOpen||paused||arrival||swipe||e.button!==0||keys.left||keys.right||e.target.closest('button,dialog,aside,nav,section'))return;
  // A second touch can steer while a pedal retains capture of the first one.
  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,threshold:clamp(innerWidth*.055,28,48)};
  document.documentElement.setPointerCapture(e.pointerId)
@@ -291,6 +323,7 @@ function steer(dt){
 }
 
 function drive(dt){
+ if(boarding){stageTime+=dt;time+=dt;if(stageTime>=stageLength)endBoarding();return}
  if(arrival>0){
   if(keys.gas||keys.reverse)arrival=0;
   else{arrival=Math.max(0,arrival-dt);time+=dt;return}
@@ -320,7 +353,7 @@ function drive(dt){
  if(goal&&Math.abs(distance())<=9.5&&x>=5&&Math.abs(v)<.35&&!keys.reverse){
   swipe=null;chooseLane(null);dir=v=0;arrivedSite=goal;arrival=3.4;
   if(state===1){
-   state=2;tripMetres=0;message('Đã đón khách · '+goal.short);say('drop')
+   arrival=0;startBoarding();return
   }else{
    state=3;message('Đã đến '+goal.short);say('done')
   }
@@ -333,9 +366,9 @@ let camDir=0,camSpeed=0;
 const look=V();
 function render(){
  environment();ui();
- scenery();person.visible=state===1;
+ scenery();castFrame();
  marker.position.y=3.4+.17*Math.sin(time*3);
- car.position.x=x;car.rotation.y=(backing?1:-1)*dir*.115;car.visible=backing||mode!==1;
+ shadeCar.position.x=x;car.position.x=x;car.rotation.y=(backing?1:-1)*dir*.115;car.visible=backing||mode!==1;
  for(const lamp of reverseLights)lamp.visible=backing;
  cabin.visible=mode===1&&!backing;wheel.rotation.z=-dir*1.27;
  brakes.forEach(o=>o.material.opacity=keys.brake?1:.51);
@@ -355,8 +388,9 @@ function render(){
   cabin.position.set(x-.31,1.34,0);cam.position.copy(cabin.position);look.set(x-.31,1.17,-6)}
  else if(mode===2){cam.position.set(x-1,portrait?7.3:6,portrait?11.3:9.5);look.set(x-.8,.45,-4.4)}
  else if(mode===3){cam.position.set(x+(portrait?5.6:4.3),2.05,portrait?-8.3:-5.2);look.set(x,1,0)}
- else{let f=0;cam.position.set(x-(portrait?1.5:2.65)*f-camDir*.23,2.65+camSpeed*.019,portrait?8.9:7.35);look.set(x-.45,1.04,-3.9+f*3)}
- if(arrival>0&&arrivedSite){
+ else{let f=.16;cam.position.set(x-(portrait?1.5:2.65)*f-camDir*.23,2.65+camSpeed*.019,portrait?9.1:7.88);look.set(x-.26,1.09,-4.45)}
+ if(boarding)serviceShot(portrait);
+ else if(arrival>0&&arrivedSite){
   const pointInView=relative(arrivedSite.root.position,driver()),p={x:pointInView.x,z:-pointInView.d},tall=arrivedSite.k===5;
   cam.position.set(x-3.4,3.35,tall?23:10);
   const dx=p.x-cam.position.x,dz=p.z-cam.position.z,h=Math.hypot(dx,dz);
@@ -367,7 +401,7 @@ function render(){
  }
  syncLights();cam.lookAt(look);mirror.position.copy(cam.position);mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.layers.mask=smooth?1:3;mirror.position.y*=-1;look.y*=-1;mirror.lookAt(look);
  road.visible=false;rain.visible=false;cabin.visible=false;renderer.setRenderTarget(rt);renderer.render(scene,mirror);
- road.visible=true;rain.visible=rainfall;cabin.visible=mode===1&&!backing&&!arrival;renderer.setRenderTarget(null);wet.uniforms.offset.value=z%64000;wet.uniforms.cx.value=x;renderer.render(scene,cam);dashPosition()
+ road.visible=true;rain.visible=rainfall;cabin.visible=mode===1&&!backing&&!arrival&&!boarding;renderer.setRenderTarget(null);wet.uniforms.offset.value=z%64000;wet.uniforms.cx.value=x;renderer.render(scene,cam);dashPosition()
 }
 let prevWidth=0,prevHeight=0,prevQuality,resizeDue=0,downscale=1,slow=0;
 function size(){
@@ -441,7 +475,7 @@ function loop(ms){
  if(!paused&&!document.hidden){
   if(!state)offerClock(delta);
   if(!panelOpen){
-   let dt=Math.min(.075,delta/1000);
+   let dt=Math.min(boarding?.22:.075,delta/1000);
    do{const step=Math.min(1/90,dt);drive(step);dt-=step}while(dt>1e-7);
    if(smooth&&downscale===1&&delta>0&&time>1){
     slow=Math.max(0,slow+(delta>35?1:-.65));

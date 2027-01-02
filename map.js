@@ -61,7 +61,7 @@ function advance(dz){
  if(old<L-18&&t>=L-18&&!violation){
   violation=true;
   if(signal(edge.b,edge.d).phase===2){
-   total-=10000;fines++;message('Vượt đèn đỏ   −10.000 ₫');say('red')
+   total-=500000;fines++;message('Vượt đèn đỏ   −500.000 ₫');say('red')
   }
  }
  if(t>=L-R&&!locked){locked=nextEdge();updateTurns()}
@@ -226,6 +226,7 @@ function buildCity(){
    tile.position.z=-12-i*24;road.add(tile);
    if(s&&i>=2&&i<=6)for(const o of tile.children)if(o.userData.shopSide===(s.e===e))o.visible=false
   }
+  for(const tile of road.children)for(const o of tile.children)if(o.userData.near&&!o.visible)o.userData.plaza=true;
   streets.push({road,e});
  }
  for(let s of sites){
@@ -242,6 +243,9 @@ function buildCity(){
    box(post,0x526781,9.15,3.4,10,.16,6.8,.16);
    box(post,0x526781,6.5,6.65,10,5.45,.16,.16);
    box(post,0x071220,4.7,5.97,10,2.55,1.05,.38);
+   const streetName=d%2?['LÊ DUẨN','ĐỒNG KHỞI','LÊ LỢI','BÙI VIỆN'][node.id>>2]:['NGUYỄN TRÃI','NGUYỄN HUỆ','TÔN ĐỨC THẮNG','NGUYỄN HỮU CẢNH'][node.id%4];
+   box(post,0xbed4e8,8.21,4.43,10,3.83,.94,.118);
+   panel(post,sign(streetName,'#134896','#ffffff',73),8.21,4.43,10.071,3.76,.87);
    let bulbs=[0,1,2].map(j=>mesh(post,new T.CircleGeometry(.315,12),0x234059,5.5-j*.8,5.97,10.22));
    lights.push({d,bulbs})
   }
@@ -258,7 +262,8 @@ function scenery(){
   road.visible=dx*dx+dz*dz<175**2;
   if(road.visible)road.children.forEach((o,i)=>{
    const r=relative(point(e,24+24*i),pos);
-   o.visible=r.d> -53&&r.d<160&&Math.abs(r.x)<144
+   o.visible=r.d> -53&&r.d<160&&Math.abs(r.x)<144;
+   if(o.visible)for(const part of o.children)if(part.userData.near&&!part.userData.plaza)part.visible=Math.hypot(r.d,r.x)<(smooth?65:105)
   })
  }
  for(let s of sites){
@@ -275,7 +280,9 @@ function scenery(){
  stop.visible=!!goal&&distance()<138;
  if(stop.visible)place(stop,goal.e,goal.t,6.6);
  for(const a of cars){
-  place(a.p,a.e,a.t,a.l);
+  place(a.p,a.e,a.t,a.l,a.yaw||0);
+  a.indicator.visible=!!a.merge&&a.merge.elapsed%.6<.34;
+  if(a.merge)a.indicator.position.x=Math.sign(a.merge.to-a.merge.from)*(a.bike?.145:.741);
   const r=relative(a.p.position,pos);a.dx=r.x-x;a.d=r.d;
   a.p.visible=r.d<125&&r.d> -30&&Math.abs(r.x)<108&&!(r.d<0&&r.d> -8&&Math.abs(a.dx)<1.95)
  }

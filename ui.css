@@ -137,3 +137,6 @@ dialog button{width:100%;font-size:13px;margin-top:5px}
 body.arrive #finishQuick{bottom:6%;top:auto}
 @media(max-width:600px){#finishQuick,body.arrive #finishQuick{bottom:34%}}
 @media(max-height:350px){#horn{width:36px;height:36px}#rim{width:74px}#steer{bottom:7px}aside{padding:4px}#mapOpen{height:46px}}
+body.boarding #driveUI,body.boarding #toast,body.boarding #reward{display:none}
+#welcome{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;display:flex;gap:18px;align-items:center;padding:5px 6px 5px 16px;background:#04131fed;border:1px solid #61ffe64d;border-radius:20px;box-shadow:0 6px 18px #02091866;font-size:13px}
+#skip{color:#8cffed;flex-shrink:0;padding:9px 12px}

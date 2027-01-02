@@ -169,6 +169,7 @@ function updateTurns(){
  })
 }
 function ui(){
+ if(boarding)return;
  maps();announce();
  document.body.classList.toggle('arrive',arrival>0);
  $('finishQuick').hidden=state!==3;
@@ -240,6 +241,10 @@ $('rim').onlostpointercapture=$('rim').onpointerup=$('rim').onpointercancel=e=>{
  if(wheelTouch?.id===e.pointerId){wheelTouch=null;wheelInput=0}
 };
 function shortcut(k){
+ if(boarding&&k!=='p'&&k!=='f'){
+  if(!paused&&(k==='enter'||k==='escape'))endBoarding();
+  return
+ }
  if($('chart').open){if(k==='m'||k==='p')closeMap();return}
  if(k==='p'){pauseGame();return}
  if(paused)return;
