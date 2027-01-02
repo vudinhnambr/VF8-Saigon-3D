@@ -160,9 +160,10 @@ box(car,trim,0,.779,2.374,.074,.026,.018);
 const plate=sign('51H-888.08','#ffd24d','#142135',85),badge=sign('V  I  N  -  F  É  T','transparent','#fff',70);
 panel(car,plate,0,.602,2.386,.57,.141);panel(car,plate,0,.47,-2.429,.49,.12,pi);
 panel(car,badge,0,.816,2.38,.88,.142);panel(car,sign('VF 8','transparent','#fff',110),.575,.707,2.381,.25,.082);
-box(car,0xb5ffff,0,1.775,.195,.59,.16,.205);
+const taxiFree=sign('TAXI','#dcffff','#055965',107),taxiBusy=sign('TAXI','#ff5964','#ffffff',107);
+const taxiBox=box(car,0xb5ffff,0,1.775,.195,.59,.16,.205),taxiPanels=[];
 for(let s of [-1,1]){
- panel(car,sign('TAXI','#dcffff','#055965',107),0,1.776,.195+s*.104,.58,.15,s<0?pi:0);
+ taxiPanels.push(panel(car,taxiFree,0,1.776,.195+s*.104,.58,.15,s<0?pi:0));
  rod(car,chrome,[0,.946,2.394],[s*.126,1.065,2.394],.029);
  rod(car,chrome,[0,.999,2.38],[s*.126,1.065,2.38],.018);
  rod(car,chrome,[0,.766,-2.405],[s*.125,.886,-2.405],.029);

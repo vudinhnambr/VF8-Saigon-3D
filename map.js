@@ -77,7 +77,7 @@ function advance(dz){
  if(old<L-18&&t>=L-18&&!violation){
   violation=true;
   if(signal(edge.b,edge.d).phase===2){
-   total-=500000;fines++;if(state===1||state===2)tripFines++;saveProgress?.();message('Vượt đèn đỏ   −500.000 ₫');say('red')
+   total-=500000;fines++;if(state===1||state===2)tripFines++;saveProgress?.();fx?.('fine');message(state===2?'Khách: Cẩn thận đèn đỏ bác tài! (−500.000 ₫)':'Vượt đèn đỏ   −500.000 ₫');say('red')
   }
  }
  if(t>=L-R&&!locked){locked=nextEdge();reroute();updateTurns()}

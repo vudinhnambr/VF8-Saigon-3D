@@ -88,6 +88,8 @@ article button{width:var(--ped);height:clamp(55px,13vh,86px);font-size:14px;back
 footer{left:50%;transform:translateX(-50%);padding:8px 14px;display:block;text-align:center;width:154px}
 footer small{font-size:9px;color:#bbcfdd}
 #gear{color:var(--cyan)}#speed{font:bold 37px/1 ui-monospace,monospace;letter-spacing:-2px}
+#limit{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#111;border:2.5px solid #e11d48;font:800 10px/1 system-ui,sans-serif;vertical-align:middle;margin-left:4px;box-shadow:0 2px 6px #0006}
+#limit.over{animation:flash .5s steps(1) infinite;background:#ff2d4f;color:#fff;border-color:#fff}
 #alerts{display:flex;justify-content:space-between;align-items:center;color:#52667a}
 #alerts svg{width:18px;height:18px}#alerts .lit{color:var(--green);animation:flash .85s steps(1) infinite}
 #lightLed.lit{color:var(--blue);animation:none}#blind.lit{color:var(--amber)}

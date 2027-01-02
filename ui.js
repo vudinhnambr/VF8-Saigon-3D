@@ -2,7 +2,12 @@
 let lastTablet=0,seconds=10,refreshAt=0,prevMap='',wheelTouch=null,wheelInput=0,padAxis=0;
 const arrows=['turnL','forward','turnR'],direction=['Rẽ trái','Đi thẳng','Rẽ phải'];
 const gear=()=>restTime||state===3||panelOpen&&Math.abs(v)<.1?'P':backing?'R':Math.abs(v)<.05&&!keys.gas?'N':'D';
-const meter=()=>state===3?jobs[n][2]:Math.round(jobs[n][2]*(.2+.8*Math.min(.995,tripMetres/jobs[n][3]))/100)*100;
+const surgeNow=()=>rainfall?1.2:daylight<.4?1.15:1;
+const meter=()=>{
+ const s=state>=2?tripSurge:surgeNow();
+ const base=state===3?jobs[n][2]:12000+Math.max(0,jobs[n][2]-12000)*Math.min(.995,tripMetres/jobs[n][3]);
+ return Math.round((base+(state>=2?waitFee:0))*s/100)*100
+};
 function renderModel(){
  // Use the same VF 8 geometry and materials, with a dedicated studio camera.
  const studio=new T.Scene(),camera=new T.PerspectiveCamera(27,680/342,.1,40);
@@ -145,11 +150,13 @@ function refreshTrip(){
  let job=jobs[n];
  const service=state>=4;
  const rush=job[5]||0;
+ const s=state>=2?tripSurge:surgeNow();
+ const surgeTag=s>1?(s>1.18?' · Mưa ×1.2':' · Đêm ×1.15'):'';
  const name=wardrobe[guestIndex][0];
  write('pickup',service?'Vị trí của bạn':job[0]);write('dropoff',service?restSite.name:job[1]);
- write('tripStatus',service?needText(state):['●  Cuốc mới'+(rush?' · VỘI':''),'●  Đang đón','●  Đang chở'+(rush?' · '+Math.ceil(tripRush)+'s':''),'●  Đã đến nơi'][state]+' · '+name);
- write('length',service?Math.ceil(Math.abs(distance()))+' m · Dừng lề phải':state===2?Math.round(tripMetres)+' m đã đi':job[3]+' m  ·  '+(state===3?'Tổng cước':rush?'Vội '+rush+'s +15k':'Dự kiến'));
- write('fare',service?money(restPrice(state)):money(state>=2?meter():job[2]));
+ write('tripStatus',service?needText(state):['●  Cuốc mới'+(rush?' · VỘI':'')+surgeTag,'●  Đang đón'+surgeTag,'●  Đang chở'+(rush?' · '+Math.ceil(tripRush)+'s':'')+surgeTag,'●  Đã đến nơi'][state]+' · '+name);
+ write('length',service?Math.ceil(Math.abs(distance()))+' m · Dừng lề phải':state===2?Math.round(tripMetres)+' m'+(waitFee?' · Chờ +'+money(waitFee):' đã đi'):job[3]+' m  ·  '+(state===3?'Tổng cước':rush?'Vội '+rush+'s +15k':'Mở cửa 12k'));
+ write('fare',service?money(restPrice(state)):money(meter()));
  for(const id of ['seconds','decline','take','countdown'])$(id).hidden=!!state;
  const st=tripStars();write('stars','★'.repeat(st)+'☆'.repeat(5-st));
  $('stars').hidden=state<2||service;$('finish').hidden=state!==3;$('finishQuick').hidden=state!==3;
@@ -173,7 +180,7 @@ function newOffer(i=(n+1)%jobs.length){
 function accept(){
  if(state)return;
  if(needKind()){guideTo(needKind());showPanel(false);return}
- soundStart();tryFull();state=1;arrival=0;tripMetres=0;tripFines=0;tripBumps=0;tripRush=jobs[n][5]||0;chosen=locked;blink=0;gpsCue='';
+ soundStart();tryFull();state=1;arrival=0;tripMetres=0;tripFines=0;tripBumps=0;waitFee=0;waitClock=0;tripSurge=surgeNow();tripRush=jobs[n][5]||0;chosen=locked;blink=0;gpsCue='';
  reroute();refreshTrip();showPanel(false);say('pickup')
 }
 function finish(){
@@ -181,10 +188,11 @@ function finish(){
  const stars=tripStars(),rush=jobs[n][5]||0,onTime=rush>0&&tripRush>0;
  streak=stars===5?streak+1:0;
  const tip=(stars>=4?stars*2000:0)+(onTime?15000:0)+Math.min(streak,5)*3000;
- const paid=jobs[n][2]+tip;total+=paid;tripsDone++;totalStars+=stars;saveProgress();
- arrival=0;state=0;reroute();newOffer((n+1)%jobs.length);showPanel(false);
+ const fare=meter(),paid=fare+tip;total+=paid;tripsDone++;totalStars+=stars;saveProgress();fx('cash');
+ arrival=0;state=0;waitFee=0;waitClock=0;reroute();newOffer((n+1)%jobs.length);showPanel(false);
  const r=$('reward');r.textContent='+'+money(paid)+' · '+'★'.repeat(stars)+' · Boa '+money(tip)+(onTime?' (Đúng giờ!)':'')+(streak>=2?' · Combo x'+streak:'');
  r.hidden=false;r.getAnimations().forEach(a=>{a.cancel();a.play()});
+ if(stars===5)message('Khách: Cảm ơn bác tài, chạy rất êm!');
  clearTimeout(refreshAt);refreshAt=setTimeout(()=>r.hidden=true,3200)
 }
 function tabletLive(){
@@ -214,7 +222,9 @@ function ui(){
  showNeeds();maps();announce();
  document.body.classList.toggle('arrive',arrival>0);
  $('finishQuick').hidden=state!==3;
- write('speed',Math.round(Math.abs(v)*3.6));write('gear',gear());write('cash',money(total));
+ const kmh=Math.round(Math.abs(v)*3.6);
+ write('speed',kmh);write('gear',gear());write('cash',money(total));
+ if($('limit'))$('limit').classList.toggle('over',kmh>50);
  write('label',['CUỐC MỚI','ĐÓN KHÁCH','TRẢ KHÁCH','ĐÃ ĐẾN','ĐI ĂN','ĐI NGỦ','SẠC PIN'][state]+(state>=4?' · '+money(restPrice(state)):state===2&&tripRush>0?' · '+Math.ceil(tripRush)+'s':''));
  write('place',goal?goal.short:state===3?jobs[n][1]:jobs[n][0]);
  const dist=distance(),stopDist=L-t-18;

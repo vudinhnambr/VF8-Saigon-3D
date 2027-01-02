@@ -426,9 +426,10 @@ function drive(dt){
  const dz=v*dt;
  z+=dz;advance(dz);
  for(let w of wheels)w.rotation.x-=dz/.396;
- updateEnergy(dt,dz);driveNeeds(dt,dz);checkLane();
+ updateEnergy(dt,dz);driveNeeds(dt,dz);checkLane();checkSpeed(dt);
  if(state===2){
   tripMetres+=Math.max(0,dz);
+  if(Math.abs(v)<.2){waitClock+=dt;if(waitClock>=6){waitClock-=6;waitFee+=1000}}
   if(tripRush>0)tripRush=Math.max(0,tripRush-dt)
  }
  if(goal&&Math.abs(distance())<=9.5&&x>=5&&Math.abs(v)<.35&&!keys.reverse){
