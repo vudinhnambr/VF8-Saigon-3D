@@ -170,3 +170,90 @@ $('head').onclick=()=>{head=!head;render()};
 $('regen').onclick=()=>{regen=!regen;tabletLive()};
 $('wiper').onclick=()=>{wiper=!wiper;render()};
 setupTraffic();
+
+// Driver wellbeing is independent of the traction battery. State 4 means food,
+// 5 means sleep. Accepted trips are always settled before a required break.
+let fullness=100,stamina=100,restSite=null,restTime=0;
+const needKind=()=>fullness<50&&(stamina>=50||fullness<=stamina)?4:stamina<50?5:0;
+const needPercent=value=>value>=100?100:Math.floor(value);
+const needText=kind=>kind===4?'Ăn tại quán':'Ngủ ở nhà nghỉ';
+function showNeeds(){
+ for(const [id,value] of [['food',fullness],['sleep',stamina]]){
+  const pct=needPercent(value);
+  if(prevUI[id+'Value']===pct+'%')continue;
+  write(id+'Value',pct+'%');
+  write(id+'TabValue',pct+'%');
+  for(const button of [$(id),$(id+'Tab')]){
+   button.classList.toggle('low',value<50);
+   button.style.setProperty('--level',pct+'%')
+  }
+ }
+}
+function driveNeeds(dt,dz){
+ if(!dz)return;
+ const before=needKind(),metres=Math.abs(dz);
+ fullness=Math.max(0,fullness-metres/46-dt*.042);
+ stamina=Math.max(0,stamina-metres/71-dt*.029);
+ const must=needKind();
+ if(!must)return;
+ if(!state)guideTo(must);
+ else if(!before&&state<3)message('Sau cuốc này cần '+(must===4?'đi ăn':'đi ngủ'));
+ else if(state>=4&&!before&&must!==state)guideTo(must)
+}
+function guideTo(kind){
+ // Prefer a reachable curb ahead. A stop just passed is also reachable in reverse.
+ function cost(s){
+  const chain=pathTo(edge,s.e,t>s.t+38);
+  return Math.abs((chain.length-1)*L+s.t-t)
+ }
+ restSite=services.filter(s=>s.kind===kind).sort((a,b)=>cost(a)-cost(b))[0];
+ state=kind;chosen=locked;blink=0;gpsCue='';arrival=0;
+ reroute();updateTurns();refreshTrip();
+ message((kind===4?'Đi ăn tại ':'Đi ngủ tại ')+restSite.name)
+}
+function requestBreak(kind){
+ if(paused||boarding||restTime)return;
+ if(state>0&&state<4){message('Hoàn thành cuốc hiện tại trước khi nghỉ');return}
+ if(needKind()){
+  message('Cần '+(state===4?'ăn tại ':'ngủ tại ')+goal.name);return
+ }
+ if(state===kind){
+  restSite=null;state=0;reroute();updateTurns();newOffer(n);message('Đã hủy chỉ đường');return
+ }
+ guideTo(kind)
+}
+for(const [id,kind] of [['food',4],['sleep',5]]){
+ $(id).onclick=()=>requestBreak(kind);
+ $(id+'Tab').onclick=()=>{
+  requestBreak(kind);
+  if(state>=4)showPanel(false)
+ }
+}
+function startRest(){
+ resetInput();backing=false;restTime=state===4?4:6;energy=0;
+ silence();document.body.classList.add('resting');
+ $('restCard').hidden=false;
+ write('restTitle',(state===4?'Đang ăn · ':'Đang ngủ · ')+restSite.name);
+ write('restHint',state===4?'Hồi độ no lên 100%':'Hồi năng lượng lên 100%')
+}
+function tickRest(dt){
+ restTime=Math.max(0,restTime-dt);
+ if(restTime)return;
+ const meal=state===4;
+ if(meal)fullness=100;else stamina=100;
+ $('restCard').hidden=true;document.body.classList.remove('resting');
+ resetInput();restSite=null;state=0;gpsCue='';
+ if(needKind()){guideTo(needKind());return}
+ reroute();updateTurns();newOffer(n);
+ message(meal?'Đã ăn no · 100%':'Đã ngủ đủ · 100% năng lượng')
+}
+function restShot(portrait){
+ const f=1-restTime/(state===4?4:6);
+ const root=restSite.root;
+ cam.position.copy(root.localToWorld(V(-2.3,2.4,portrait?24-f*2:17-f*1.4)));
+ look.copy(root.localToWorld(V(0,state===4?2.97:4.03,3.5)));
+ cam.fov=portrait?83:48;cam.updateProjectionMatrix();
+ car.visible=true;cabin.visible=stop.visible=false;
+ $('restFill').style.transform='scaleX('+f+')';
+ write('restCount',Math.ceil(restTime)+' s')
+}

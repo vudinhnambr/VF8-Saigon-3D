@@ -69,11 +69,13 @@ for(let i=0;i<9;i++){
  if(s===1){
   box(b,0x152c37,25,.012,-12,23,.05,24);
   box(b,0x718293,13.52,.14,-12,.19,.15,24);
+  const lights=group(b);
   for(let j=0;j<3;j++){
    let d=-4-j*8;
-   box(b,0x314655,13.63,.52,d,.22,.87,.22);
-   box(b,0xffdc9b,13.63,1,d,.26,.21,.26);
+   box(lights,0x314655,13.63,.52,d,.22,.87,.22);
+   box(lights,0xffdc9b,13.63,1,d,.26,.21,.26);
   }
+  batch(lights);lights.userData.shopSide=true
  }
  const front=group(b);
  for(let j=0;j<2;j++){
@@ -323,6 +325,7 @@ function steer(dt){
 }
 
 function drive(dt){
+ if(restTime){time+=dt;tickRest(dt);return}
  if(boarding){stageTime+=dt;time+=dt;if(stageTime>=stageLength)endBoarding();return}
  if(arrival>0){
   if(keys.gas||keys.reverse)arrival=0;
@@ -348,16 +351,11 @@ function drive(dt){
  const dz=v*dt;
  z+=dz;advance(dz);
  for(let w of wheels)w.rotation.x-=dz/.396;
- updateEnergy(dt,dz);
+ updateEnergy(dt,dz);driveNeeds(dt,dz);
  if(state===2)tripMetres+=Math.max(0,dz);
  if(goal&&Math.abs(distance())<=9.5&&x>=5&&Math.abs(v)<.35&&!keys.reverse){
-  swipe=null;chooseLane(null);dir=v=0;arrivedSite=goal;arrival=3.4;
-  if(state===1){
-   arrival=0;startBoarding();return
-  }else{
-   state=3;message('Đã đến '+goal.short);say('done')
-  }
-  gpsCue='';reroute();updateTurns();refreshTrip()
+  swipe=null;chooseLane(null);dir=v=0;arrivedSite=goal;arrival=0;
+  if(state>=4)startRest();else startBoarding();return
  }
  const damp=1-Math.exp(-5*dt);
  camDir+=(dir-camDir)*damp;camSpeed+=(v-camSpeed)*damp
@@ -389,7 +387,8 @@ function render(){
  else if(mode===2){cam.position.set(x-1,portrait?7.3:6,portrait?11.3:9.5);look.set(x-.8,.45,-4.4)}
  else if(mode===3){cam.position.set(x+(portrait?5.6:4.3),2.05,portrait?-8.3:-5.2);look.set(x,1,0)}
  else{let f=.16;cam.position.set(x-(portrait?1.5:2.65)*f-camDir*.23,2.65+camSpeed*.019,portrait?9.1:7.88);look.set(x-.26,1.09,-4.45)}
- if(boarding)serviceShot(portrait);
+ if(restTime)restShot(portrait);
+ else if(boarding)serviceShot(portrait);
  else if(arrival>0&&arrivedSite){
   const pointInView=relative(arrivedSite.root.position,driver()),p={x:pointInView.x,z:-pointInView.d},tall=arrivedSite.k===5;
   cam.position.set(x-3.4,3.35,tall?23:10);
@@ -401,7 +400,7 @@ function render(){
  }
  syncLights();cam.lookAt(look);mirror.position.copy(cam.position);mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.layers.mask=smooth?1:3;mirror.position.y*=-1;look.y*=-1;mirror.lookAt(look);
  road.visible=false;rain.visible=false;cabin.visible=false;renderer.setRenderTarget(rt);renderer.render(scene,mirror);
- road.visible=true;rain.visible=rainfall;cabin.visible=mode===1&&!backing&&!arrival&&!boarding;renderer.setRenderTarget(null);wet.uniforms.offset.value=z%64000;wet.uniforms.cx.value=x;renderer.render(scene,cam);dashPosition()
+ road.visible=true;rain.visible=rainfall;cabin.visible=mode===1&&!backing&&!arrival&&!boarding&&!restTime;renderer.setRenderTarget(null);wet.uniforms.offset.value=z%64000;wet.uniforms.cx.value=x;renderer.render(scene,cam);dashPosition()
 }
 let prevWidth=0,prevHeight=0,prevQuality,resizeDue=0,downscale=1,slow=0;
 function size(){
@@ -475,7 +474,7 @@ function loop(ms){
  if(!paused&&!document.hidden){
   if(!state)offerClock(delta);
   if(!panelOpen){
-   let dt=Math.min(boarding?.22:.075,delta/1000);
+   let dt=Math.min(boarding||restTime?.22:.075,delta/1000);
    do{const step=Math.min(1/90,dt);drive(step);dt-=step}while(dt>1e-7);
    if(smooth&&downscale===1&&delta>0&&time>1){
     slow=Math.max(0,slow+(delta>35?1:-.65));

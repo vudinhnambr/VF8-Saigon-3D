@@ -18,6 +18,12 @@ const sites=[
  ['Phố Bùi Viện','Bùi Viện',12,0,0xff57a9],
  ['Landmark 81','Landmark 81',6,0,0x82cfff]
 ].map(([name,short,id,d,color],k)=>({name,short,k,color,e:edgeAt(id,d),t:106}));
+// The service locations are separate from passenger destinations.
+const services=[
+ ['Phở Đêm','Phở Đêm',4,4],['Cơm Tấm','Cơm Tấm',10,4],
+ ['Nhà nghỉ An Bình','An Bình',1,5],['Nhà nghỉ Sao Mai','Sao Mai',13,5]
+].map(([name,short,id,kind],i)=>({name,short,kind,k:i+6,e:edgeAt(id,0),t:106,color:kind===4?0xffb454:0xab98ff}));
+const places=[...sites,...services];
 const routes=[[0,1,48000],[2,3,56000],[4,5,89000],[3,5,72000],[5,4,96000]];
 function pathTo(e,goal,passed=false){
  if(e===goal&&!passed)return [e];
@@ -36,7 +42,7 @@ const jobs=routes.map(([a,b,fare])=>{
 });
 let edge=sites[0].e,t=25,plan=[edge],chosen=null,locked=null,tail=[],goal=null,violation=false;
 function reroute(){
- goal=state===1||state===2?sites[routes[n][state-1]]:null;
+ goal=state>=4?restSite:state===1||state===2?sites[routes[n][state-1]]:null;
  plan=goal?pathTo(edge,goal.e,t>goal.t+38):[edge];
 }
 function nextEdge(){
@@ -114,7 +120,44 @@ function buildSite(s){
  B(0x394758,0,.08,0,50,.13,28);
  for(let j=0;j<3;j++)B(0x72828c,0,.17+j*.13,6-j,19,.16,3);
  for(let d of [-1,1]){palm(10*d,7);palm(15*d,3);for(let j=0;j<5;j++)B(accent,d*8,.23,8+j*1.25,.11,.08,1)}
- if(k===5){
+ if(s.kind){
+  const inn=s.kind===5,trim=inn?0xbcb7ff:0xff922d;
+  B(0x14243a,0,2.8,0,20,5.5,6);
+  if(inn){
+   facade(0,5.5,0,19,12,3,0x9b86ed);
+   for(let i=-2;i<=2;i++)for(let j=0;j<4;j++){
+    const px=i*3.6,py=7+j*3;
+    B((i+j)%3?0xf8c38b:0x306487,px,py,2.15,2.45,1.85,.09);
+    B(ink,px,py,2.23,.11,1.85,.08);
+    B(0x786bb5,px,py-.94,2.38,2.78,.1,.78)
+   }
+   title('24H',0,19,1.5,6,2.9,'#271e58','#efe1ff')
+  }else{
+   B(0x802930,0,5.6,0,21,.7,7);
+   for(let i=-10;i<=10;i++){
+    B(i%2?0xf9c681:0xc24132,i,3.81,4.27,1,.13,2.76).rotation.x=.14;
+    B(i%2?0xf9c681:0xc24132,i,3.49,5.62,1,.36,.08)
+   }
+  }
+  for(let d of [-1,1]){
+   B(0xffcf8c,d*5.76,1.95,3.07,6.8,2.83,.09);
+   for(let j=0;j<5;j++){
+    B(ink,d*(2.57+j*1.57),1.95,3.17,.085,2.85,.11);
+    if(!inn)C(0xff5243,d*(3.35+j*1.41),3.12,5.66,.23,.45)
+   }
+   B(trim,d*9.39,2.65,3.31,.13,4.8,.2);
+   if(!inn)for(let j=0;j<2;j++){
+    const px=d*(4+j*2.8);
+    C(0x542f26,px,.97,5,.08,.96);C(0xeaad68,px,1.46,5,.76,.085);
+    for(let side of [-1,1])C(0xb33b29,px+side*.94,.75,5,.217,.49,.252)
+   }
+  }
+  B(0x35435b,0,1.95,3.12,3.47,2.91,.14);
+  B(trim,0,1.95,3.21,.054,2.91,.08);
+  title(s.name.toUpperCase(),0,4.86,3.67,16.8,1.86,inn?'#301e5a':'#76282d',inn?'#e6dfff':'#ffe9a2');
+  B(trim,0,5.88,3.7,17.1,.08,.08)
+ }else if(k===5){
+
   // Tapered cluster, stepped crown, illuminated ribs and spire.
   const heights=[31,46,37,53,69,57,42,61,49];
   for(let i=0;i<9;i++){
@@ -207,6 +250,58 @@ function buildSite(s){
   palm(22+i*6,-8-i*3);
   palm(-21-i*4,-11-i*6)
  }
+ // Walkways and entrances use the same local coordinates as the site mesh.
+ // The final waypoints are beyond the gate, or on the public plaza/pier.
+ s.entry=[
+  {label:'Vào chợ Bến Thành',points:[[0,5.9],[0,4.68]],glass:5.65},
+  {label:'Vào phố đi bộ Nguyễn Huệ',points:[[2.5,8.5],[3.6,6.8],[4.1,5.45]]},
+  {label:'Vào Nhà hát Thành phố',points:[[2,6],[2,3.27]],glass:4.55},
+  {label:'Đến cầu tàu Bạch Đằng',points:[[0,5],[0,2.6],[1.6,.74]]},
+  {label:'Vào phố Bùi Viện',points:[[0,5],[0,1.2],[1,-3],[.6,-7]]},
+  {label:'Vào sảnh Landmark 81',points:[[0,5.9],[0,3.79]],glass:5.62}
+ ][k];
+ B(0x425263,0,.075,17.28,6,.138,6.62);
+ // Join the drop-off curb to the forecourt, even for stops near the ends of the bay.
+ B(0x38485a,-3,.064,17.45,10,.126,9);
+ for(let s of [-1,1]){
+  B(0x879bad,2.92*s,.15,17.36,.14,.08,6.4);
+  for(let i=0;i<3;i++)B(0xffdea8,s*2.9,.199,15.1+i*2.28,.09,.02,.68)
+ }
+ if(s.entry?.glass){
+  const X=s.entry.points.at(-1)[0],Z=s.entry.glass;
+  const back=s.entry.points.at(-1)[1]-.28,len=Z-back;
+  B(0x263246,X,1.96,back,4.38,3.4,.085);
+  B(0xb99a6f,X,1.88,back+.054,3.65,2.87,.03);
+  for(let j=-5;j<=5;j++)B(0x725845,X+j*.33,1.88,back+.09,.04,2.87,.04);
+  B(0x8d969c,X,.435,Z-len*.5,4.45,.17,len+.1);
+  B(ink,X,3.45,Z-len*.5,4.6,.25,len+.25);
+  B(ivory,X,3.31,Z-len*.5,3.85,.035,.24);
+  B(accent,X,3.48,Z+.183,4.56,.086,.064);
+  s.sliders=[];
+  for(let side of [-1,1]){
+   B(ink,X+side*2.17,1.94,Z-len*.5,.18,3.04,len+.2);
+   B(ivory,X+side*2.13,1.9,Z+.14,.054,2.71,.035);
+   B(0x25405a,X+side*1.6,1.927,Z-.05,1,2.84,.071);
+   const leaf=group(root,X+side*.55,0,Z+.09);
+   box(leaf,0x18354a,0,1.92,0,1.088,2.81,.049);
+   box(leaf,0x437189,0,2.21,.03,1.005,2.15,.014);
+   box(leaf,accent,0,1.72,.057,1.071,.047,.045);
+   box(leaf,0xd9e8eb,-side*.485,1.87,.082,.038,.56,.038);
+   batch(leaf);s.sliders.push({leaf,side,base:X+side*.55})
+  }
+ }else if(k===3){
+  B(0xb98b5b,0,.43,2.06,5.1,.154,5);
+  for(let i=0;i<12;i++)B(0x916846,0,.51,i*.41-.26,5.1,.014,.036);
+  for(let side of [-1,1]){
+   for(let i=0;i<4;i++)B(ice,side*2.52,1.02,i*1.4,.081,1,.081);
+   B(0xfbc45c,side*2.52,1.53,2.1,.105,.093,4.35)
+  }
+ }else if(k===4){
+  B(0x4b394c,0,.395,-4,9.9,.221,15);
+  for(let i=0;i<7;i++)for(let side of [-1,1]){
+   B(i%2?0xff5598:0x66d9ff,side*3.74,.53,1-i*1.92,.08,.04,1.58)
+  }
+ }
  // Roadside sign on the approach to each actual stop.
  batch(root);s.root=root;
  const post=group(scene);box(post,0x738eaa,0,1.81,0,.09,3.62,.09);
@@ -219,7 +314,7 @@ function buildCity(){
  // Share meshes between street sections. Leave a square open at each junction.
  for(const b of blocks)scene.remove(b);
  for(const e of edges.filter(e=>e.d<2)){
-  const s=sites.find(s=>s.e===e||s.e.a===e.b&&s.e.b===e.a);
+  const s=places.find(s=>s.e===e||s.e.a===e.b&&s.e.b===e.a);
   const road=group(world);place(road,e,0);
   for(let i=0;i<7;i++){
    let tile=blocks[(e.a.id+e.d+i)%9].clone();
@@ -229,7 +324,7 @@ function buildCity(){
   for(const tile of road.children)for(const o of tile.children)if(o.userData.near&&!o.visible)o.userData.plaza=true;
   streets.push({road,e});
  }
- for(let s of sites){
+ for(let s of places){
   buildSite(s);world.add(s.root,s.post);
   place(s.root,s.e,s.t+17,29,-.87);place(s.post,s.e,s.t+7,10.98,-.42)
  }
@@ -266,7 +361,7 @@ function scenery(){
    if(o.visible)for(const part of o.children)if(part.userData.near&&!part.userData.plaza)part.visible=Math.hypot(r.d,r.x)<(smooth?65:105)
   })
  }
- for(let s of sites){
+ for(let s of places){
   let p=relative(s.root.position,pos);
   s.root.visible=s.post.visible=p.d> -65&&Math.hypot(p.x,p.d)<190
  }

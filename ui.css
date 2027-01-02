@@ -140,3 +140,32 @@ body.arrive #finishQuick{bottom:6%;top:auto}
 body.boarding #driveUI,body.boarding #toast,body.boarding #reward{display:none}
 #welcome{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;display:flex;gap:18px;align-items:center;padding:5px 6px 5px 16px;background:#04131fed;border:1px solid #61ffe64d;border-radius:20px;box-shadow:0 6px 18px #02091866;font-size:13px}
 #skip{color:#8cffed;flex-shrink:0;padding:9px 12px}
+#needs{margin:7px 0 0 auto;display:grid;gap:4px;width:174px}
+#needs button{width:100%;height:39px;display:grid;grid-template-columns:19px 1fr auto;grid-template-rows:auto 4px;gap:3px 6px;align-items:center;padding:5px 11px 6px;font-size:12px;text-align:left;border-radius:12px}
+#food,#foodTab{--tone:#ffc16c}#sleep,#sleepTab{--tone:#bdaaff}
+#needs svg{grid-row:span 2;width:18px;height:18px;color:var(--tone)}
+#needs b{color:var(--tone)}
+#needs i{grid-column:2/4;height:100%;background:linear-gradient(to right,var(--tone) var(--level),#354359 var(--level));border-radius:4px}
+#needs .low,#driverApp header .vital.low{--tone:#ff7984;border-color:#ff7781a6;background:#341625eb}
+body.resting #driveUI,body.resting #toast,body.resting #reward{display:none}
+#restCard{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);width:min(92vw,370px);border:1px solid #65ffe764;background:#061625f2;padding:16px 20px;border-radius:18px;box-shadow:0 12px 30px #06132277}
+#restCount{color:var(--cyan)}
+#restCard>div:nth-child(2){margin:12px 0 9px;height:5px;border-radius:6px;background:#263952}
+#restFill{display:block;height:100%;background:var(--cyan);border-radius:6px;transform-origin:left}
+#restHint{color:#bfdaeb;font-size:12px}
+@media(max-height:500px),(max-width:600px){
+ #needs{width:min(46vw,156px);margin-top:5px;gap:3px}
+ #needs button{height:32px;border-radius:9px;font-size:11px;grid-template-columns:16px 1fr auto;padding:3px 7px 5px;gap:2px 5px}
+ #needs svg{width:16px;height:16px}
+}
+@media(max-width:600px){#junction{top:184px}#turns{top:221px}}
+@media(max-height:350px) and (min-width:601px){#earn{padding:4px 9px}nav button{height:35px}#needs button{height:29px}}
+
+#driverApp header .vital{position:relative;gap:.53cqw;padding:0 .82cqw .42cqw;color:var(--tone);min-width:8cqw;justify-content:center}
+.vital i{position:absolute;bottom:.53cqw;left:10%;width:80%;height:.32cqw;border-radius:2px;background:linear-gradient(to right,var(--tone) var(--level),#354359 var(--level))}
+@media(max-width:560px) and (orientation:portrait){
+ #driverApp header .vital{font-size:2.7cqw;min-width:14cqw;gap:.7cqw;padding-bottom:1cqw}
+ #driverApp .vital svg{width:4cqw;height:4cqw}
+ .vital i{bottom:1.1cqw;height:.62cqw}
+}
+#reward{font-size:clamp(15px,3vw,26px);width:max-content;max-width:94vw;top:40%}

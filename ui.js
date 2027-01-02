@@ -1,7 +1,7 @@
 // One trip state drives the touch screen, navigation, dashboard and shortcuts.
 let lastTablet=0,seconds=10,refreshAt=0,prevMap='',wheelTouch=null,wheelInput=0,padAxis=0;
 const arrows=['turnL','forward','turnR'],direction=['Rẽ trái','Đi thẳng','Rẽ phải'];
-const gear=()=>state===3||panelOpen&&Math.abs(v)<.1?'P':backing?'R':Math.abs(v)<.05&&!keys.gas?'N':'D';
+const gear=()=>restTime||state===3||panelOpen&&Math.abs(v)<.1?'P':backing?'R':Math.abs(v)<.05&&!keys.gas?'N':'D';
 const meter=()=>state===3?jobs[n][2]:Math.round(jobs[n][2]*(.2+.8*Math.min(.995,tripMetres/jobs[n][3]))/100)*100;
 function renderModel(){
  // Use the same VF 8 geometry and materials, with a dedicated studio camera.
@@ -33,7 +33,7 @@ function dashPosition(){
 }
 function drawMap(canvas,kind){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,full=kind==='full',mini=kind==='mini';
- const a=sites[routes[n][0]],b=sites[routes[n][1]],pos=driver();
+ const resting=state>=4,a=resting?null:sites[routes[n][0]],b=resting?restSite:sites[routes[n][1]],pos=driver();
  const carPoint={x:pos.x+x*Math.cos(pos.theta),z:pos.z+x*Math.sin(pos.theta)};
  const tour=state===3?[b.e]:state?plan:jobs[n][4];
  const trace=[state?carPoint:point(a.e,a.t),...tour.slice(1).map(e=>e.a),point(state===1?a.e:b.e,106)];
@@ -63,16 +63,17 @@ function drawMap(canvas,kind){
  c.shadowColor='#00ffe8';c.shadowBlur=mini?7:16;
  line(trace,'#00d2b8',Math.max(5,9/scale));c.shadowBlur=0;
  line(trace,'#87ffeb',Math.max(1,2/scale));
- for(let s of sites){
+ for(let s of places){
   const p=point(s.e,s.t),active=s===b||s===a&&state<=1;
-  const color=s===b?'#ffc052':active?'#00d2b8':'#7798ad';
+  const color=s.kind?(s.kind===4?'#ffc16c':'#bdaaff'):s===b?'#ffc052':active?'#00d2b8':'#7798ad';
   const r=(active?full?9:mini?8:15:full?5:4)/scale;
   c.beginPath();c.arc(p.x,p.z,r,0,2*pi);c.fillStyle=color;c.fill();c.strokeStyle='#091b2e';c.lineWidth=3/scale;c.stroke();
   if(!mini&&(full||active)){
-   const font=full?19:30;
+   const font=full?(s.kind?16:19):30;
    c.font='bold '+font/scale+'px Arial';c.textAlign='center';c.lineWidth=9/scale;
    let px=p.x,pz=p.z+((s===a||s.k===5)?-1.12:1.88)*font/scale;
-   c.strokeText(s.short,px,pz);c.fillStyle=active?'#fff':'#afc9dc';c.fillText(s.short,px,pz)
+   const label=s.kind===5?'Nghỉ · '+s.short:s.short;
+   c.strokeText(label,px,pz);c.fillStyle=s.kind?color:active?'#fff':'#afc9dc';c.fillText(label,px,pz)
   }
  }
  if(state||full||mini||Math.abs(t-a.t)>12&&edge===a.e){
@@ -95,7 +96,7 @@ function renderDash(){
  c.drawImage($('mini'),224,0,416,220);
  c.fillStyle='#112c3f';c.fillRect(224,220,416,140);c.fillStyle='#fff';c.font='bold 33px Arial';
  c.fillText(goal?goal.name:jobs[n][state===3?1:0],242,273,384);
- c.fillStyle='#65ffe7';c.fillText(state===2?money(meter()):state===1?Math.round(Math.abs(distance()))+' m':money(jobs[n][2]),242,328);
+ c.fillStyle='#65ffe7';c.fillText(state===2?money(meter()):state===1||state>=4?Math.round(Math.abs(distance()))+' m':money(jobs[n][2]),242,328);
  dashMap.needsUpdate=true
 }
 function maps(force=false){
@@ -107,19 +108,21 @@ function maps(force=false){
  if(panelOpen)drawMap($('chartMap'),'tablet')
 }
 function showPanel(open){
- if(open)$('toast').hidden=true;
+ if(open)$('reward').hidden=$('toast').hidden=true;
  panelOpen=open;resetInput();last=0;
  $('tablet').hidden=$('shade').hidden=!open;$('driveUI').hidden=open;
  if(open){silence();refreshTrip();tabletLive()}else{maps(true);updateTurns();render()}
 }
 function refreshTrip(){
  let job=jobs[n];
- write('pickup',job[0]);write('dropoff',job[1]);
- write('tripStatus',['●  Cuốc xe mới','●  Đang đi đón khách','●  Đang chở khách','●  Đã đến nơi'][state]);
- write('length',state===2?Math.round(tripMetres)+' m đã đi':job[3]+' m  ·  '+(state===3?'Tổng cước':'Dự kiến'));
- write('fare',money(state>=2?meter():job[2]));
+ const service=state>=4;
+ const name=wardrobe[guestIndex][0];
+ write('pickup',service?'Vị trí của bạn':job[0]);write('dropoff',service?restSite.name:job[1]);
+ write('tripStatus',service?needText(state):['●  Cuốc mới','●  Đang đón','●  Đang chở','●  Đã đến nơi'][state]+' · '+name);
+ write('length',service?Math.ceil(Math.abs(distance()))+' m · Dừng lề phải':state===2?Math.round(tripMetres)+' m đã đi':job[3]+' m  ·  '+(state===3?'Tổng cước':'Dự kiến'));
+ write('fare',service?(state===4?'No bụng ':'Năng lượng ')+needPercent(state===4?fullness:stamina)+'%':money(state>=2?meter():job[2]));
  for(const id of ['seconds','decline','take','countdown'])$(id).hidden=!!state;
- $('stars').hidden=state<2;$('finish').hidden=state!==3;$('finishQuick').hidden=state!==3;
+ $('stars').hidden=state<2||service;$('finish').hidden=state!==3;$('finishQuick').hidden=state!==3;
  $('continueTrip').hidden=state===0||state===3;
  $('offerOpen').hidden=!!state;
  const card=$('tripCard');card.classList.remove('enter');void card.offsetWidth;card.classList.add('enter');
@@ -133,10 +136,13 @@ function offerClock(dt){
  $('countdown').firstElementChild.style.transform='scaleX('+seconds/10+')'
 }
 function newOffer(i=(n+1)%jobs.length){
- n=i;seconds=10;refreshTrip();offerClock(0)
+ if(state)return;
+ if(needKind()){guideTo(needKind());return}
+ selectGuest();n=i;seconds=10;refreshTrip();offerClock(0)
 }
 function accept(){
  if(state)return;
+ if(needKind()){guideTo(needKind());showPanel(false);return}
  soundStart();tryFull();state=1;arrival=0;tripMetres=0;chosen=locked;blink=0;gpsCue='';
  reroute();refreshTrip();showPanel(false);say('pickup')
 }
@@ -149,6 +155,7 @@ function finish(){
  clearTimeout(refreshAt);refreshAt=setTimeout(()=>r.hidden=true,2400)
 }
 function tabletLive(){
+ showNeeds();
  const pct=Math.ceil(charge);
  write('percent',pct+'%');write('range',Math.round(charge*4.2)+' km còn lại');
  $('battery').style.setProperty('--cell',charge<15?'var(--red)':charge<=30?'var(--amber)':'var(--cyan)');
@@ -169,12 +176,12 @@ function updateTurns(){
  })
 }
 function ui(){
- if(boarding)return;
- maps();announce();
+ if(boarding||restTime)return;
+ showNeeds();maps();announce();
  document.body.classList.toggle('arrive',arrival>0);
  $('finishQuick').hidden=state!==3;
  write('speed',Math.round(Math.abs(v)*3.6));write('gear',gear());write('cash',money(total));
- write('label',['CUỐC MỚI','ĐÓN KHÁCH','TRẢ KHÁCH','ĐÃ ĐẾN'][state]);
+ write('label',['CUỐC MỚI','ĐÓN KHÁCH','TRẢ KHÁCH','ĐÃ ĐẾN','ĐI ĂN','ĐI NGỦ'][state]);
  write('place',goal?goal.short:state===3?jobs[n][1]:jobs[n][0]);
  const dist=distance(),stopDist=L-t-18;
  write('info',!state?'→ '+sites[routes[n][1]].short:state===3?money(meter()):Math.abs(dist)<=9.5?(x<5?'Sát lề phải':'Phanh dừng hẳn'):
@@ -201,7 +208,7 @@ function openMap(){
  if(paused)return;
  paused=true;resetInput();silence();$('chart').showModal();
  drawMap($('bigmap'),'full');
- write('tripName',sites[routes[n][0]].short+' → '+sites[routes[n][1]].short);
+ write('tripName',state>=4?needText(state):sites[routes[n][0]].short+' → '+sites[routes[n][1]].short);
  write('mapHint',state?(goal?goal.name+' · '+Math.round(Math.abs(distance()))+' m':'Đã đến nơi'):'Chọn cuốc để bắt đầu gần điểm đón');
  $('choices').replaceChildren();
  if(!state)routes.forEach(([from,to],i)=>{
@@ -241,6 +248,7 @@ $('rim').onlostpointercapture=$('rim').onpointerup=$('rim').onpointercancel=e=>{
  if(wheelTouch?.id===e.pointerId){wheelTouch=null;wheelInput=0}
 };
 function shortcut(k){
+ if(restTime&&k!=='p'&&k!=='f')return;
  if(boarding&&k!=='p'&&k!=='f'){
   if(!paused&&(k==='enter'||k==='escape'))endBoarding();
   return
@@ -256,6 +264,7 @@ function shortcut(k){
  else if(k==='f')toggleFull();
  else if(['l','g','b','y','u'].includes(k))$(({l:'head',g:'wiper',b:'regen',y:'day',u:'weather'})[k]).click();
  else if(!panelOpen){
+  if(k==='1'||k==='2')requestBreak(+k+3);
   if(k==='c')$('view').click();
   if(k==='h')horn();
   if(['q','e','x'].includes(k))selectTurn(['q','e','x'].indexOf(k)-1)
