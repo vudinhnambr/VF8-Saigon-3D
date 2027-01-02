@@ -413,7 +413,8 @@ function drive(dt){
  if(keys.brake||(keys.gas&&keys.reverse))v=halt(10);
  else if(reverse)v=v>0?halt(9):Math.max(-4.15,v-2.6*dt);
  else if(v<0)v=halt(8);
- else if(keys.gas)v=Math.min(29,v+dt*(5-.105*v));
+ // Full throttle on level road reaches 50 km/h in about 7 seconds.
+ else if(keys.gas)v=Math.min(29,v+dt*(2.35-.05*v));
  else v=halt(regen?1.65+.05*v:.45+.02*v);
  backing=v<0||!!(reverse&&v===0);
  // Front inspection is available only at rest. Never drive looking into the windshield.

@@ -272,7 +272,7 @@ function serviceShot(portrait){
  const open=ease(t,5.16,6)-ease(t,7.81,8.62);
  guestDoor.rotation.y=1.14*open;
  const span=t<7?clamp((t-1.86)/3.21,0,1):1-clamp((t-8.51)/2.51,0,1);
- const pos=path.getPointAt(span),dir=path.getTangentAt(span),reverse=t>8.55;
+ const pos=path.getPointAt(span),dir=path.getTangentAt(span),reverse=t>=8.51;
  const walking=ease(t,1.74,2.09)-ease(t,4.84,5.16)+ease(t,8.46,8.86)-ease(t,10.79,11.21);
  const service=ease(t,4.7,5.23)-ease(t,8.53,8.96);
  const facing=Math.atan2(dir.x,dir.z)+(reverse?pi:0);
@@ -283,7 +283,7 @@ function serviceShot(portrait){
  const reach=ease(t,4.89,5.16)-ease(t,6.05,6.34)+ease(t,7.47,7.81)-ease(t,8.62,8.9);
  const aside=ease(t,5.93,6.51)-ease(t,7.29,7.78);
  chauffeur.root.visible=t>.3&&t<12.52;
- chauffeur.pose(mix(-.43,pos.x,depart)-service*(1-open)*.48+aside*.15,mix(-.283,pos.z,depart)-.29*open-.52*aside,angle,span*38,walking,1-depart,reach,.21*reach+.26*Math.sin(depart*pi));
+ chauffeur.pose(mix(-.43,pos.x,depart)-service*(1-open)*.48+aside*.15,mix(-.283,pos.z,depart)-.29*open-.52*aside,angle,(reverse?2-span:span)*38,walking,1-depart,reach,.21*reach+.26*Math.sin(depart*pi));
  if(reach>0){
   const handle=guestDoor.localToWorld(V(.094,1.035,.877));
   chauffeur.grasp(handle,reach)
