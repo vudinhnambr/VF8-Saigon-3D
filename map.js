@@ -16,15 +16,18 @@ const sites=[
  ['Nhà hát Thành phố','Nhà hát',5,0,0xffcb84],
  ['Bến Bạch Đằng','Bạch Đằng',6,1,0x51caff],
  ['Phố Bùi Viện','Bùi Viện',12,0,0xff57a9],
- ['Landmark 81','Landmark 81',6,0,0x82cfff]
+ ['Landmark 81','Landmark 81',6,0,0x82cfff],
+ ['Nhà thờ Đức Bà','Đức Bà',2,1,0xe87b54],
+ ['Cầu Ba Son','Cầu Ba Son',11,2,0x62f2ff]
 ].map(([name,short,id,d,color],k)=>({name,short,k,color,e:edgeAt(id,d),t:106}));
 // The service locations are separate from passenger destinations.
 const services=[
  ['Phở Đêm','Phở Đêm',4,4],['Cơm Tấm','Cơm Tấm',10,4],
- ['Nhà nghỉ An Bình','An Bình',1,5],['Nhà nghỉ Sao Mai','Sao Mai',13,5]
-].map(([name,short,id,kind],i)=>({name,short,kind,k:i+6,e:edgeAt(id,0),t:106,color:kind===4?0xffb454:0xab98ff}));
+ ['Nhà nghỉ An Bình','An Bình',1,5],['Nhà nghỉ Sao Mai','Sao Mai',13,5],
+ ['NAM Charge Q1','Sạc Q1',0,6],['NAM Charge Q3','Sạc Q3',14,6]
+].map(([name,short,id,kind],i)=>({name,short,kind,k:i+8,e:edgeAt(id,0),t:106,color:kind===4?0xffb454:kind===5?0xab98ff:0x22ffc4}));
 const places=[...sites,...services];
-const routes=[[0,1,48000],[2,3,56000],[4,5,89000],[3,5,72000],[5,4,96000]];
+const routes=[[0,1,48000,0],[2,3,56000,0],[4,5,89000,75],[3,5,72000,0],[5,4,96000,80],[6,7,68000,0],[0,6,54000,65],[7,5,84000,0]];
 function pathTo(e,goal,passed=false){
  if(e===goal&&!passed)return [e];
  const seen=new Set([e]),queue=[[e]];
@@ -36,9 +39,9 @@ function pathTo(e,goal,passed=false){
  }
  throw Error('Disconnected city')
 }
-const jobs=routes.map(([a,b,fare])=>{
+const jobs=routes.map(([a,b,fare,rush=0])=>{
  const route=pathTo(sites[a].e,sites[b].e);
- return [sites[a].name,sites[b].name,fare,(route.length-1)*L,route]
+ return [sites[a].name,sites[b].name,fare,(route.length-1)*L,route,rush]
 });
 let edge=sites[0].e,t=25,plan=[edge],chosen=null,locked=null,tail=[],goal=null,violation=false;
 function reroute(){
@@ -74,7 +77,7 @@ function advance(dz){
  if(old<L-18&&t>=L-18&&!violation){
   violation=true;
   if(signal(edge.b,edge.d).phase===2){
-   total-=500000;fines++;message('Vượt đèn đỏ   −500.000 ₫');say('red')
+   total-=500000;fines++;if(state===1||state===2)tripFines++;saveProgress?.();message('Vượt đèn đỏ   −500.000 ₫');say('red')
   }
  }
  if(t>=L-R&&!locked){locked=nextEdge();reroute();updateTurns()}
@@ -134,7 +137,21 @@ function buildSite(s){
  B(0x394758,0,.08,0,50,.13,28);
  for(let j=0;j<3;j++)B(0x72828c,0,.17+j*.13,6-j,19,.16,3);
  for(let d of [-1,1]){palm(10*d,7);palm(15*d,3);for(let j=0;j<5;j++)B(accent,d*8,.23,8+j*1.25,.11,.08,1)}
- if(s.kind){
+ if(s.kind===6){
+  B(0x0c2430,0,.2,0,22,.4,8);
+  for(let d of [-1,1]){
+   B(0x0e444a,d*8.5,3,0,.45,6,.45);
+   B(0x162b3a,d*3.4,1.35,2.4,.95,2.7,.68);
+   B(0x22ffc4,d*3.4,1.75,2.76,.62,.95,.05);
+   B(0x00d2b8,d*3.4,2.5,2.74,.78,.14,.08);
+   bar(0x121820,d*3.4,1.1,2.75,d*3.4+.5,.75,3.2,.06);
+   B(0x22ffc4,d*6.8,.23,5.2,.18,.12,1.6)
+  }
+  B(0x102936,0,5.8,0,20,.6,7.5);
+  B(0x22ffc4,0,5.55,3.8,20,.2,.14);
+  B(0x22ffc4,0,6.12,3.8,20,.14,.14);
+  title('NAM CHARGE  ⚡',0,6.75,3.45,15.5,1.8,'#063136','#5effdb')
+ }else if(s.kind){
   const inn=s.kind===5,trim=inn?0xbcb7ff:0xff922d;
   B(0x14243a,0,2.8,0,20,5.5,6);
   if(inn){
@@ -246,6 +263,33 @@ function buildSite(s){
   B(0xff4ca3,0,8.1,5,14,.31,.7);
   title('PHỐ BÙI VIỆN',0,6.76,5.47,13,2.4,'#351633','#ff98db');
   for(let j=0;j<6;j++)for(let i=-3;i<=3;i++)C([0xff295c,0xffbd51,0x5df4ff][(i+3+j)%3],i*1.46,4.7+.065*i*i,4-j*2.7,.3,.59,.32,8)
+ }else if(k===6){
+  B(0xa84b36,0,6.5,-4,18,13,10);
+  B(0x7c3323,0,13.5,-4,18.4,1.2,10.5);
+  for(let s of [-1,1]){
+   B(0xb8523a,s*7,14,-1,4.8,28,4.8);
+   B(0xf2e4d0,s*7,28.5,-1,5,1.2,5);
+   C(0x4b5563,s*7,33.5,-1,2.3,9,.12,4).rotation.y=pi/4;
+   B(0xffefc2,s*7,38.4,-1,.2,1.6,.2);B(0xffefc2,s*7,38.7,-1,.9,.18,.18);
+   B(0x3a2420,s*7,6,1.45,1.8,4.2,.18);
+   B(0xffd28c,s*7,21,1.45,1.6,3.4,.12)
+  }
+  C(0xffd28c,0,9.5,1.05,2.2,.2,2.2,16).rotation.x=pi/2;
+  B(0x3a2420,0,2.5,1.06,3.8,5,.2);
+  title('NHÀ THỜ ĐỨC BÀ',0,15.5,1.5,12.5,1.7,'#5c2119','#ffe8c2')
+ }else if(k===7){
+  B(0x0c425d,0,.2,-15,105,.2,34);
+  B(0xcde2ee,0,2.1,-2,44,1.1,6.5);
+  for(let s of [-1,1])B(0x52ebff,0,2.75,-2+s*3.15,44,.16,.18);
+  const pylon=group(root,0,2,-2);
+  box(pylon,0xf4faff,0,17,0,2.3,34,2.8);
+  pylon.rotation.z=-.18;
+  for(let j=0;j<7;j++){
+   const y=9+j*3.6;
+   bar(0x9befff,j*.45-2,y,-1,-20+j*1.6,2.8,-2,.09);
+   bar(0xeefaff,j*.45-2,y,-1,20-j*1.5,2.8,-2,.09)
+  }
+  title('CẦU BA SON',0,4.8,1.9,13,1.8,'#06324a','#98f6ff')
  }else{
   for(let i of [-1,1]){
    facade(i*15,0,-8,7,17,1.5,0xba9ee8);
@@ -272,7 +316,9 @@ function buildSite(s){
   {label:'Vào Nhà hát Thành phố',points:[[2,6],[2,3.27]],glass:4.55},
   {label:'Đến cầu tàu Bạch Đằng',points:[[0,5],[0,2.6],[1.6,.74]]},
   {label:'Vào phố Bùi Viện',points:[[0,5],[0,1.2],[1,-3],[.6,-7]]},
-  {label:'Vào sảnh Landmark 81',points:[[0,5.9],[0,3.79]],glass:5.62}
+  {label:'Vào sảnh Landmark 81',points:[[0,5.9],[0,3.79]],glass:5.62},
+  {label:'Đến Nhà thờ Đức Bà',points:[[0,5.2],[0,2.4]]},
+  {label:'Lên cầu Ba Son',points:[[0,5.2],[0,1.4]]}
  ][k];
  if(s.kind)s.entry={points:[[0,5.15],[0,3.63]],glass:4.78};
  B(0x425263,0,.075,17.28,6,.138,6.62);

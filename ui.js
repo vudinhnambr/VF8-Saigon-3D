@@ -136,15 +136,22 @@ function showPanel(open){
  $('tablet').hidden=$('shade').hidden=!open;$('driveUI').hidden=open;
  if(open){silence();refreshTrip();tabletLive()}else{maps(true);updateTurns();render()}
 }
+function tripStars(){
+ const rush=jobs[n][5]||0;
+ const s=5-Math.min(3,tripFines)-(tripBumps>=2?1:0)-(rush>0&&tripRush<=0?1:0);
+ return Math.max(1,s)
+}
 function refreshTrip(){
  let job=jobs[n];
  const service=state>=4;
+ const rush=job[5]||0;
  const name=wardrobe[guestIndex][0];
  write('pickup',service?'Vị trí của bạn':job[0]);write('dropoff',service?restSite.name:job[1]);
- write('tripStatus',service?needText(state):['●  Cuốc mới','●  Đang đón','●  Đang chở','●  Đã đến nơi'][state]+' · '+name);
- write('length',service?Math.ceil(Math.abs(distance()))+' m · Dừng lề phải':state===2?Math.round(tripMetres)+' m đã đi':job[3]+' m  ·  '+(state===3?'Tổng cước':'Dự kiến'));
+ write('tripStatus',service?needText(state):['●  Cuốc mới'+(rush?' · VỘI':''),'●  Đang đón','●  Đang chở'+(rush?' · '+Math.ceil(tripRush)+'s':''),'●  Đã đến nơi'][state]+' · '+name);
+ write('length',service?Math.ceil(Math.abs(distance()))+' m · Dừng lề phải':state===2?Math.round(tripMetres)+' m đã đi':job[3]+' m  ·  '+(state===3?'Tổng cước':rush?'Vội '+rush+'s +15k':'Dự kiến'));
  write('fare',service?money(restPrice(state)):money(state>=2?meter():job[2]));
  for(const id of ['seconds','decline','take','countdown'])$(id).hidden=!!state;
+ const st=tripStars();write('stars','★'.repeat(st)+'☆'.repeat(5-st));
  $('stars').hidden=state<2||service;$('finish').hidden=state!==3;$('finishQuick').hidden=state!==3;
  $('continueTrip').hidden=state===0||state===3;
  $('offerOpen').hidden=!!state;
@@ -166,16 +173,19 @@ function newOffer(i=(n+1)%jobs.length){
 function accept(){
  if(state)return;
  if(needKind()){guideTo(needKind());showPanel(false);return}
- soundStart();tryFull();state=1;arrival=0;tripMetres=0;chosen=locked;blink=0;gpsCue='';
+ soundStart();tryFull();state=1;arrival=0;tripMetres=0;tripFines=0;tripBumps=0;tripRush=jobs[n][5]||0;chosen=locked;blink=0;gpsCue='';
  reroute();refreshTrip();showPanel(false);say('pickup')
 }
 function finish(){
  if(state!==3)return;
- const bonus=5000,paid=jobs[n][2]+bonus;total+=paid;
- arrival=0;state=0;reroute();newOffer([1,3,0,4,2][n]);showPanel(false);
- const r=$('reward');r.textContent='+'+money(paid)+'  ·  Thưởng '+money(bonus);
+ const stars=tripStars(),rush=jobs[n][5]||0,onTime=rush>0&&tripRush>0;
+ streak=stars===5?streak+1:0;
+ const tip=(stars>=4?stars*2000:0)+(onTime?15000:0)+Math.min(streak,5)*3000;
+ const paid=jobs[n][2]+tip;total+=paid;tripsDone++;totalStars+=stars;saveProgress();
+ arrival=0;state=0;reroute();newOffer((n+1)%jobs.length);showPanel(false);
+ const r=$('reward');r.textContent='+'+money(paid)+' · '+'★'.repeat(stars)+' · Boa '+money(tip)+(onTime?' (Đúng giờ!)':'')+(streak>=2?' · Combo x'+streak:'');
  r.hidden=false;r.getAnimations().forEach(a=>{a.cancel();a.play()});
- clearTimeout(refreshAt);refreshAt=setTimeout(()=>r.hidden=true,2400)
+ clearTimeout(refreshAt);refreshAt=setTimeout(()=>r.hidden=true,3200)
 }
 function tabletLive(){
  showNeeds();
@@ -185,6 +195,7 @@ function tabletLive(){
  $('batteryRail').firstElementChild.style.transform='scaleX('+charge/100+')';
  [...$('gears').children].forEach(b=>b.classList.toggle('active',b.textContent===gear()));
  for(let [id,on] of Object.entries({head,wiper,regen}))$(id).setAttribute('aria-pressed',on);
+ if($('radio'))$('radio').setAttribute('aria-pressed',radio);
  $('day').lastElementChild.textContent=daylight>=.5?'Ban ngày':'Ban đêm';
  $('weather').lastElementChild.textContent=rainfall?'Mưa':'Trời khô';
  write('clock',new Date().toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}));
@@ -204,17 +215,17 @@ function ui(){
  document.body.classList.toggle('arrive',arrival>0);
  $('finishQuick').hidden=state!==3;
  write('speed',Math.round(Math.abs(v)*3.6));write('gear',gear());write('cash',money(total));
- write('label',['CUỐC MỚI','ĐÓN KHÁCH','TRẢ KHÁCH','ĐÃ ĐẾN','ĐI ĂN','ĐI NGỦ'][state]+(state>=4?' · '+money(restPrice(state)):''));
+ write('label',['CUỐC MỚI','ĐÓN KHÁCH','TRẢ KHÁCH','ĐÃ ĐẾN','ĐI ĂN','ĐI NGỦ','SẠC PIN'][state]+(state>=4?' · '+money(restPrice(state)):state===2&&tripRush>0?' · '+Math.ceil(tripRush)+'s':''));
  write('place',goal?goal.short:state===3?jobs[n][1]:jobs[n][0]);
  const dist=distance(),stopDist=L-t-18;
- write('info',!state?'→ '+sites[routes[n][1]].short:state===3?money(meter()):Math.abs(dist)<=9.5?(x<5?'Sát lề phải':'Phanh dừng hẳn'):
+ write('info',!state?'→ '+sites[routes[n][1]].short+(jobs[n][5]?' · VỘI':'') :state===3?money(meter())+' · '+'★'.repeat(tripStars()):Math.abs(dist)<=9.5?(x<5?'Sát lề phải':'Phanh dừng hẳn'):
   (dist<0?'Lùi ':'')+Math.ceil(Math.abs(dist))+' m · '+(dist<v*v/18+12&&dist>0?'Phanh ngay':state===2?money(meter()):'Lề phải'));
  const sig=signal(edge.b,edge.d),bulb=$('signal').firstElementChild;
  bulb.style.background=bulb.style.color=['var(--green)','var(--amber)','var(--red)'][sig.phase];
  $('signal').lastElementChild.textContent=sig.sec+' s';
  write('guide',(stopDist<0?'Qua giao lộ':direction[sides(edge,nextEdge())+1]+' · '+Math.ceil(stopDist)+' m'));
  const turn=turnSignal();
- for(let [id,on] of Object.entries({leftLed:turn<0,rightLed:turn>0,lightLed:head,blind:cars.some(a=>a.bike&&Math.abs(a.dx)<4.8&&a.d>=-6&&a.d<2.5)}))$(id).classList.toggle('lit',on);
+ for(let [id,on] of Object.entries({leftLed:turn===2||turn<0,rightLed:turn===2||turn>0,lightLed:head,blind:cars.some(a=>a.bike&&Math.abs(a.dx)<4.8&&a.d>=-6&&a.d<2.5)}))$(id).classList.toggle('lit',on);
  const bar=$('gauge').firstElementChild;
  bar.style.width=Math.abs(energy)*(energy<0?38:62)+'%';
  bar.style.left=energy<0?'auto':'38%';bar.style.right=energy<0?'62%':'auto';
@@ -288,9 +299,10 @@ function shortcut(k){
  else if(k==='escape'&&panelOpen)showPanel(false);
  else if(k==='delete'&&!state)newOffer();
  else if(k==='f')toggleFull();
+ else if(k==='j')toggleRadio();
  else if(['l','g','b','y','u'].includes(k))$(({l:'head',g:'wiper',b:'regen',y:'day',u:'weather'})[k]).click();
  else if(!panelOpen){
-  if(k==='1'||k==='2')requestBreak(+k+3);
+  if(k==='1'||k==='2'||k==='3')requestBreak(+k+3);
   if(k==='c')$('view').click();
   if(k==='h')horn();
   if(['q','e','x'].includes(k))selectTurn(['q','e','x'].indexOf(k)-1)

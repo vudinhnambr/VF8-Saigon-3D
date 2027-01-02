@@ -1,18 +1,23 @@
 // One visit, one debit. The return walk is a separate phase of the same visit.
-const restPrice=kind=>kind===4?30000:80000;
+const restPrice=kind=>kind===4?30000:kind===5?80000:45000;
 let visit=null;
 const rooms=new Map();
 function startRest(){
  if(visit||!restSite||state!==restSite.kind)return;
  resetInput();backing=false;energy=0;
- const site=restSite,meal=state===4,price=restPrice(state);
- const {curve,length}=planExit(site);
- const aisle=new T.CatmullRomCurve3([...path.points.slice(0,5),V(2.21,0,2.07)]);
- const curb=aisle.getLength(),walk=length/3.05,leg=1.88+curb/2.36+walk;
- const inside=meal?8.2:11.2;
- restTime=2*leg+inside;
- visit={site,meal,price,curve,length,aisle,curb,leg,walk,inside,duration:restTime};
- total-=price;write('cash',money(total));
+ const site=restSite,meal=state===4,charging=state===6,price=restPrice(state);
+ if(charging){
+  restTime=6.5;
+  visit={site,meal:false,charging:true,price,duration:restTime};
+ }else{
+  const {curve,length}=planExit(site);
+  const aisle=new T.CatmullRomCurve3([...path.points.slice(0,5),V(2.21,0,2.07)]);
+  const curb=aisle.getLength(),walk=length/3.05,leg=1.88+curb/2.36+walk;
+  const inside=meal?8.2:11.2;
+  restTime=2*leg+inside;
+  visit={site,meal,charging:false,price,curve,length,aisle,curb,leg,walk,inside,duration:restTime};
+ }
+ total-=price;write('cash',money(total));saveProgress?.();
  silence();document.body.classList.add('resting');$('restCard').hidden=false;
  write('restHint','−'+money(price)+'  ·  Còn '+money(total));
  $('restFill').style.transform='scaleX(0)'
@@ -27,22 +32,34 @@ function driverOutside(){
 }
 function finishRest(){
  if(!visit)return;
- const {meal,price,site}=visit;
- visit=null;restTime=0;lobbyDoor(site,0);driverDoor.rotation.y=0;
+ const {meal,charging,price,site}=visit;
+ visit=null;restTime=0;if(!charging)lobbyDoor(site,0);driverDoor.rotation.y=0;
  driverOutside();cast.visible=chauffeur.root.visible=false;
- if(meal)fullness=100;else stamina=100;
+ if(charging)charge=100;else if(meal)fullness=100;else stamina=100;
+ saveProgress?.();
  $('restCard').hidden=true;document.body.classList.remove('resting');
  resetInput();restSite=null;state=0;gpsCue='';last=0;
  if(needKind()){guideTo(needKind());return}
  reroute();updateTurns();newOffer(n);
- message((meal?'Đã ăn no':'Đã ngủ đủ')+' · 100% · −'+money(price))
+ message((charging?'Đã sạc đầy pin':meal?'Đã ăn no':'Đã ngủ đủ')+' · 100% · −'+money(price))
 }
 $('restSkip').onclick=()=>{if(!paused)finishRest()};
 function restShot(portrait){
- const {duration,site,meal,curve,length,aisle,curb,leg,walk,inside}=visit;
- const elapsed=duration-restTime,back=elapsed>=leg+inside;
+ const {duration,site,meal,charging,curve,length,aisle,curb,leg,walk,inside}=visit;
+ const elapsed=duration-restTime;
  $('restFill').style.transform='scaleX('+(elapsed/duration)+')';
  write('restCount',Math.ceil(restTime)+' s');
+ if(charging){
+  const pct=Math.min(100,Math.round(charge+(100-charge)*(elapsed/duration)));
+  write('restTitle','Đang sạc nhanh tại '+site.short+' · '+pct+'%');
+  cast.visible=stop.visible=cabin.visible=false;car.visible=true;
+  for(const s of places)s.post.visible=false;
+  const az=mix(-.9,1.25,elapsed/duration),rad=portrait?8.8:6.6;
+  cam.position.set(x+Math.sin(az)*rad,2.25,Math.cos(az)*rad);
+  look.set(x+1.1,.95,0);cam.fov=portrait?68:48;cam.updateProjectionMatrix();
+  return false
+ }
+ const back=elapsed>=leg+inside;
  if(elapsed>=leg&&!back){
   lobbyDoor(site,0);cast.visible=false;
   renderRoom(site,elapsed-leg,inside,portrait);return true
@@ -87,7 +104,7 @@ function restShot(portrait){
 // Interior sets are built only on first entry. The same articulated chauffeur
 // is moved between the street and the interior rather than cloned.
 function makeRoom(site){
- const meal=site.kind===4,pho=site.k===6;
+ const meal=site.kind===4,pho=site.short==='Phở Đêm';
  const room=new T.Scene(),shell=group(room);
  room.background=new T.Color(0x101825);
  room.add(new T.HemisphereLight(0xfff4e7,0xd7b7b0,meal?1.29:1.03));

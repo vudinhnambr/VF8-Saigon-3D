@@ -167,11 +167,34 @@ const cars=[],models=new Map(),metalTraffic=new T.MeshPhongMaterial({
  shininess:48,specular:0x7a93a3,side:T.DoubleSide
 });
 const fleetShadow=contact(scene,1,1,.81);scene.remove(fleetShadow);
-function trafficModel(bike,c,id){
+function trafficModel(bike,c,id,bus=false){
  const p=group(scene),navy=0x121b28,metal=0x8194a6,body=paint(c);
  const disk=(x,y,z,r,w,col)=>{
   const a=mesh(p,new T.CylinderGeometry(r,r,w,20),col,x,y,z);a.rotation.z=pi/2
  };
+ if(bus){
+  const green=paint(0x008b69),trim=0x0b222a;
+  box(p,green,0,1.62,0,2.42,2.55,8.8);
+  box(p,0x102836,0,2.05,0,2.46,1.12,7.9);
+  box(p,0xdaf9ee,0,2.93,0,2.32,.2,8.4);
+  box(p,trim,0,.44,0,2.44,.32,8.9);
+  box(p,0x22ffc4,0,2.78,-4.42,1.6,.24,.06);
+  for(const s of [-1,1]){
+   box(p,0x22ffc4,s*1.23,1.26,0,.04,.16,8.5);
+   for(let z of [-2.9,2.85]){
+    disk(s*1.19,.49,z,.49,.28,0x0a0e16);
+    disk(s*1.19,.49,z,.29,.3,metal)
+   }
+   box(p,0xff2645,s*.9,1.0,4.42,.42,.2,.06);
+   box(p,0xe1f9ff,s*.88,.92,-4.42,.44,.18,.06)
+  }
+  batch(p);
+  for(const m of p.children)if(m.material===gloss)m.material=metalTraffic;
+  const shadow=fleetShadow.clone();shadow.scale.set(3.8,10.6,1);p.add(shadow);
+  for(const s of [-1,1])glow(p,red,s*.9,1.0,4.45,1.5,.8,.5);
+  glow(p,0xe8faff,0,.92,-4.5,2.4,.95,.65);
+  return p
+ }
  if(bike){
   for(let z of [-.592,.575]){
    disk(0,.294,z,.294,.131,0x090f18);disk(0,.294,z,.202,.136,metal);
@@ -244,14 +267,14 @@ function trafficModel(bike,c,id){
  return p
 }
 for(let i=0;i<50;i++){
- const bike=i%4<2,id=(i*3+Math.floor(i/4))%7,key=Number(bike)*10+id;
+ const bike=i%4<2,bus=!bike&&i%12===11,id=(i*3+Math.floor(i/4))%7,key=bus?99:Number(bike)*10+id;
  const color=[0xd58c30,0x168887,0xc1c9d3,0xa02b40,0x3158a9,0x303443,0x7a7170][id];
  let p;
  if(models.has(key)){p=models.get(key).clone();scene.add(p)}
- else{p=trafficModel(bike,color,id);models.set(key,p)}
+ else{p=trafficModel(bike,color,id,bus);models.set(key,p)}
  const lamps=p.children.filter(o=>o.isSprite).slice(0,2);
  for(const lamp of lamps)lamp.material=lamp.material.clone();
- cars.push({p,lamps,l:[2.25,6.4,6.28,2.18][i%4],d:12+i*7.5,v:bike?8:12,bike,speed:bike?8:12})
+ cars.push({p,lamps,l:bus?6.2:[2.25,6.4,6.28,2.18][i%4],d:12+i*7.5,v:bike?8:bus?9.5:12,bike,bus,speed:bike?8:bus?9.5:12})
 }
 const shadeCar=contact(scene,3.46,6.85,.94);
 const stop=group(scene);
@@ -404,7 +427,10 @@ function drive(dt){
  z+=dz;advance(dz);
  for(let w of wheels)w.rotation.x-=dz/.396;
  updateEnergy(dt,dz);driveNeeds(dt,dz);
- if(state===2)tripMetres+=Math.max(0,dz);
+ if(state===2){
+  tripMetres+=Math.max(0,dz);
+  if(tripRush>0)tripRush=Math.max(0,tripRush-dt)
+ }
  if(goal&&Math.abs(distance())<=9.5&&x>=5&&Math.abs(v)<.35&&!keys.reverse){
   swipe=null;chooseLane(null);dir=v=0;arrivedSite=goal;arrival=0;
   if(state>=4)startRest();else startBoarding();return
@@ -484,7 +510,7 @@ function pauseGame(){
  paused=!paused;last=0;resetInput();if(paused){silence();settings();$('menu').showModal()}else $('menu').close();
 }
 $('menu').oncancel=e=>{e.preventDefault();pauseGame()};
-$('pause').onclick=$('resume').onclick=pauseGame;$('reset').onclick=()=>location.reload();
+$('pause').onclick=$('resume').onclick=pauseGame;$('reset').onclick=()=>{try{localStorage.removeItem('vf8save')}catch{}location.reload()};
 function syncFull(){
  const on=!!document.fullscreenElement;
  const label=on?'Thoát toàn màn hình':'Toàn màn hình';

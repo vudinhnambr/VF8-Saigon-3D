@@ -31,7 +31,7 @@ small{font:bold 10px Arial;letter-spacing:.1em;color:#62f7df}
 #batteryRail,#countdown{margin-top:1cqw;height:.73cqw;border-radius:1cqw;background:#35465a;overflow:hidden}
 #batteryRail i,#countdown i{display:block;height:100%;transform-origin:left;background:var(--cell);border-radius:inherit}
 #quick button,#controls button{display:flex;justify-content:center;align-items:center;gap:.65cqw;flex:1;height:7.35cqw;flex-direction:column;font-size:1.36cqw;background:#152536}
-#quick button[aria-pressed=true]{border-color:#00d2b877;color:#6dffe9;background:#00d2b818}
+#quick button[aria-pressed=true],#controls button[aria-pressed=true]{border-color:#00d2b877;color:#6dffe9;background:#00d2b818}
 #controls button{flex-direction:row;height:4.3cqw;background:#132334;color:#cde3ef;font-size:1.48cqw}
 #controls svg{width:2.1cqw}
 #driverApp{position:relative;background:#091827;overflow:hidden}
@@ -146,6 +146,7 @@ body.boarding #driveUI,body.boarding #toast,body.boarding #reward{display:none}
 #needs svg{grid-row:span 2;width:18px;height:18px;color:var(--tone)}
 #needs b{color:var(--tone)}
 #needs i{grid-column:2/4;height:100%;background:linear-gradient(to right,var(--tone) var(--level),#354359 var(--level));border-radius:4px}
+#charge,#chargeTab{--tone:#22ffc4}
 #needs .low,#driverApp header .vital.low{--tone:#ff7984;border-color:#ff7781a6;background:#341625eb}
 body.resting #driveUI,body.resting #toast,body.resting #reward{display:none}
 #restCard{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);width:min(92vw,370px);border:1px solid #65ffe764;background:#061625f2;padding:16px 20px;border-radius:18px;box-shadow:0 12px 30px #06132277}

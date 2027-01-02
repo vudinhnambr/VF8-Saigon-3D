@@ -1,6 +1,26 @@
 // Vehicle state, weather, traffic and real-time synthesized effects.
 let panelOpen=true,head=true,wiper=true,regen=true,rainfall=true,daylight=0,cycle=true,blink=0;
 let charge=84,energy=0,tripMetres=0,fines=0,gpsCue='',lastSky=0;
+let tripsDone=0,totalStars=0,streak=0,tripFines=0,tripBumps=0,tripRush=0,bumpCool=0,radio=false,radioTimer=null,radioStep=0;
+function loadProgress(){
+ try{
+  const s=JSON.parse(localStorage.getItem('vf8save')||'null');
+  if(!s)return;
+  if(Number.isFinite(s.total))total=s.total;
+  if(Number.isFinite(s.tripsDone))tripsDone=Math.max(0,s.tripsDone);
+  if(Number.isFinite(s.totalStars))totalStars=Math.max(0,s.totalStars);
+  if(Number.isFinite(s.streak))streak=Math.max(0,s.streak);
+  if(Number.isFinite(s.fines))fines=Math.max(0,s.fines);
+  if(Number.isFinite(s.charge))charge=clamp(s.charge,0,100);
+  if(Number.isFinite(s.fullness))fullness=clamp(s.fullness,0,100);
+  if(Number.isFinite(s.stamina))stamina=clamp(s.stamina,0,100);
+ }catch{}
+}
+function saveProgress(){
+ try{
+  localStorage.setItem('vf8save',JSON.stringify({total,tripsDone,totalStars,streak,fines,charge:Math.round(charge*10)/10,fullness:Math.round(fullness*10)/10,stamina:Math.round(stamina*10)/10}))
+ }catch{}
+}
 let audio=true,voice=true,ctx,engine,gain,noise,voiceNode,voiceId=0;
 const buffers={},skyNight=new T.Color(0x101b39),skyDay=new T.Color(0x91d2f5);
 const fogNight=new T.Color(0x253661),fogDay=new T.Color(0xc2dbea);
@@ -26,9 +46,11 @@ function environment(){
  const glassOn=!restTime&&!boarding&&mode===1&&!arrival&&!backing;
  $('windshield').classList.toggle('wet',glassOn&&rainfall&&!wiper);
  $('windshield').classList.toggle('wiping',glassOn&&wiper);
- indicators.forEach((o,i)=>o.visible=turnSignal()===i*2-1&&time%.8<.42)
+ const sig=turnSignal();
+ indicators.forEach((o,i)=>o.visible=(sig===2||sig===i*2-1)&&time%.8<.42)
 }
 function turnSignal(){
+ if(boarding||restTime||arrival>0||state===3)return 2;
  if(blink)return blink;
  if(laneTarget!==null)return Math.sign(laneTarget-x);
  return t>L-67?sides(edge,nextEdge()):0
@@ -105,14 +127,17 @@ function traffic(dt){
   const inLane=a.e===edge&&Math.abs(x-a.l)<1.94,gap=a.t-t;
   if(inLane&&gap<=0)room=Math.min(room,-gap-(boarding||restTime?10:5));
   for(const b of cars)if(b!==a&&a.e===b.e&&Math.abs(a.l-b.l)<1.9&&b.t>a.t)
-   room=Math.min(room,b.t-a.t-5);
+   room=Math.min(room,b.t-a.t-(a.bus||b.bus?8.5:5));
   room=Math.max(0,room);
   const turning=a.t>L-31&&trafficExit(a.e).d!==a.e.d;
   const limit=Math.min(turning?7.3:a.v,Math.sqrt(9*room));
   a.braking=limit<a.speed-.1||room<.5;
-  a.speed=Math.min(limit,a.speed+dt*(a.bike?3.4:2.7));
+  a.speed=Math.min(limit,a.speed+dt*(a.bike?3.4:a.bus?2:2.7));
   const move=Math.min(room,a.speed*dt);
-  if(inLane&&gap>0&&v>0)v=Math.min(v,Math.max(0,(gap-4.75+move)/dt));
+  if(inLane&&gap>0&&v>0){
+   if(gap<(a.bus?7.2:5.2)&&v>8&&time>bumpCool&&(state===1||state===2)){tripBumps++;bumpCool=time+3}
+   v=Math.min(v,Math.max(0,(gap-(a.bus?6.8:4.75)+move)/dt))
+  }
   a.t+=move;
   if(a.t>=L+R){
    a.e=trafficExit(a.e);a.t-=L
@@ -174,14 +199,40 @@ function announce(){
 }
 for(const e of ['pointerdown','keydown'])document.addEventListener(e,soundStart,{capture:true,once:true});
 $('horn').onclick=horn;
+const radioChords=[[293.66,349.23,440,523.25,659.25],[196,246.94,349.23,440,659.25],[261.63,329.63,392,493.88,587.33],[220,277.18,392,466.16,523.25]];
+function playRadioChord(){
+ if(!radio||!ctx||paused||document.hidden||restTime||!audio)return;
+ const chord=radioChords[radioStep%radioChords.length];radioStep++;
+ const now=ctx.currentTime,filter=ctx.createBiquadFilter(),bus=ctx.createGain();
+ filter.type='lowpass';filter.frequency.value=920;
+ bus.gain.setValueAtTime(.0001,now);bus.gain.linearRampToValueAtTime(.045,now+.32);
+ bus.gain.exponentialRampToValueAtTime(.0008,now+3.1);
+ filter.connect(bus).connect(ctx.destination);
+ chord.forEach((hz,i)=>{
+  const o=ctx.createOscillator();o.type=i===0?'triangle':'sine';
+  o.frequency.value=i===0?hz*.5:hz;
+  o.connect(filter);o.start(now+i*.035);o.stop(now+3.2)
+ })
+}
+function toggleRadio(){
+ soundStart();radio=!radio;
+ if(radio){playRadioChord();radioTimer??=setInterval(playRadioChord,3200)}
+ else if(radioTimer){clearInterval(radioTimer);radioTimer=null}
+ $('radio')?.setAttribute('aria-pressed',radio);
+ settings();message('Radio đêm · '+(radio?'Bật':'Tắt'))
+}
 function settings(){
  write('audio','Âm xe · '+(audio?'Bật':'Tắt'));write('voice','GPS giọng Việt · '+(voice?'Bật':'Tắt'));
  write('cycle','Ngày đêm tự động · '+(cycle?'Bật':'Tắt'));
- write('stats','Vượt đèn đỏ '+fines+' lần · Phạt 500.000 ₫/lần trong game')
+ if($('radioBtn'))write('radioBtn','Radio đêm · '+(radio?'Bật':'Tắt'));
+ const avg=tripsDone?(totalStars/tripsDone).toFixed(1):'5.0';
+ write('stats','Đã chạy '+tripsDone+' cuốc · Đánh giá '+avg+'★ · Combo '+streak+' · Đèn đỏ '+fines+' lần')
 }
 $('audio').onclick=()=>{audio=!audio;settings()};
 $('voice').onclick=()=>{voice=!voice;silence();gpsCue='';settings()};
 $('cycle').onclick=()=>{cycle=!cycle;settings()};
+$('radioBtn')&&($('radioBtn').onclick=toggleRadio);
+$('radio')&&($('radio').onclick=toggleRadio);
 $('day').onclick=()=>{cycle=false;daylight=daylight<.5?1:0;render()};
 $('weather').onclick=()=>{cycle=false;rainfall=!rainfall;render()};
 $('head').onclick=()=>{head=!head;render()};
@@ -190,19 +241,22 @@ $('wiper').onclick=()=>{wiper=!wiper;render()};
 setupTraffic();
 
 // Driver wellbeing is independent of the traction battery. State 4 means food,
-// 5 means sleep. Accepted trips are always settled before a required break.
+// 5 means sleep, 6 means EV fast charging. Accepted trips settle before breaks.
 let fullness=100,stamina=100,restSite=null,restTime=0;
-const needKind=()=>fullness<50&&(stamina>=50||fullness<=stamina)?4:stamina<50?5:0;
+loadProgress();
+const needKind=()=>fullness<50&&(stamina>=50||fullness<=stamina)?4:stamina<50?5:charge<25?6:0;
 const needPercent=value=>value>=100?100:Math.floor(value);
-const needText=kind=>kind===4?'Ăn tại quán':'Ngủ ở nhà nghỉ';
+const needText=kind=>kind===4?'Ăn tại quán':kind===5?'Ngủ ở nhà nghỉ':'Sạc pin nhanh';
 function showNeeds(){
- for(const [id,value] of [['food',fullness],['sleep',stamina]]){
+ for(const [id,value,low] of [['food',fullness,50],['sleep',stamina,50],['charge',charge,25]]){
+  if(!$(id))continue;
   const pct=needPercent(value);
   if(prevUI[id+'Value']===pct+'%')continue;
   write(id+'Value',pct+'%');
-  write(id+'TabValue',pct+'%');
+  if($(id+'TabValue'))write(id+'TabValue',pct+'%');
   for(const button of [$(id),$(id+'Tab')]){
-   button.classList.toggle('low',value<50);
+   if(!button)continue;
+   button.classList.toggle('low',value<low);
    button.style.setProperty('--level',pct+'%')
   }
  }
@@ -215,7 +269,7 @@ function driveNeeds(dt,dz){
  const must=needKind();
  if(!must)return;
  if(!state)guideTo(must);
- else if(!before&&state<3)message('Sau cuốc này cần '+(must===4?'đi ăn':'đi ngủ'));
+ else if(!before&&state<3)message('Sau cuốc này cần '+(must===4?'đi ăn':must===5?'đi ngủ':'đi sạc pin'));
  else if(state>=4&&!before&&must!==state)guideTo(must)
 }
 function guideTo(kind){
@@ -227,22 +281,22 @@ function guideTo(kind){
  restSite=services.filter(s=>s.kind===kind).sort((a,b)=>cost(a)-cost(b))[0];
  state=kind;chosen=locked;blink=0;gpsCue='';arrival=0;
  reroute();updateTurns();refreshTrip();
- message((kind===4?'Đi ăn tại ':'Đi ngủ tại ')+restSite.name+' · '+money(restPrice(kind)))
+ message((kind===4?'Đi ăn tại ':kind===5?'Đi ngủ tại ':'Sạc pin tại ')+restSite.name+' · '+money(restPrice(kind)))
 }
 function requestBreak(kind){
  if(paused||boarding||restTime)return;
- if(state>0&&state<4){message('Hoàn thành cuốc hiện tại trước khi nghỉ');return}
+ if(state>0&&state<4){message('Hoàn thành cuốc hiện tại trước khi dừng nghỉ');return}
  if(needKind()){
-  message('Cần '+(state===4?'ăn tại ':'ngủ tại ')+goal.name);return
+  message('Cần '+(state===4?'ăn tại ':state===5?'ngủ tại ':'sạc pin tại ')+goal.name);return
  }
  if(state===kind){
   restSite=null;state=0;reroute();updateTurns();newOffer(n);message('Đã hủy chỉ đường');return
  }
  guideTo(kind)
 }
-for(const [id,kind] of [['food',4],['sleep',5]]){
- $(id).onclick=()=>requestBreak(kind);
- $(id+'Tab').onclick=()=>{
+for(const [id,kind] of [['food',4],['sleep',5],['charge',6]]){
+ if($(id))$(id).onclick=()=>requestBreak(kind);
+ if($(id+'Tab'))$(id+'Tab').onclick=()=>{
   requestBreak(kind);
   if(state>=4)showPanel(false)
  }

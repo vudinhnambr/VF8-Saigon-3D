@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07111e"><title>VF 8 • Sài Gòn Taxi</title>
-<link rel="stylesheet" href="ui.css?v=street6"></head>
+<link rel="stylesheet" href="ui.css?v=street9"></head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
  <symbol id="logo" viewBox="0 0 40 24"><path d="M1 3 11 6 20 20 29 6 39 3 31 9 20 23 9 9Z" fill="currentColor" stroke="none"/><path d="M6 2 14 4 20 13 26 4 34 2 27 6 20 17 13 6Z" fill="currentColor" stroke="none"/></symbol>
@@ -28,6 +28,7 @@
  <div><button id="screen" title="Màn hình VF 8 (T)"><svg><use href="#tabletIcon"/></svg></button><button id="view" title="Góc nhìn (C)"><svg><use href="#cam"/></svg></button><button id="expand" title="Toàn màn hình"><svg><use href="#expandIcon"/></svg></button><button id="pause" title="Tạm dừng">Ⅱ</button></div><div id="needs">
  <button id="food" title="Chỉ đường đi ăn (1)"><svg><use href="#bowl"/></svg><span>No bụng</span><b id="foodValue"></b><i></i></button>
  <button id="sleep" title="Chỉ đường đến nhà nghỉ (2)"><svg><use href="#moon"/></svg><span>Năng lượng</span><b id="sleepValue"></b><i></i></button>
+ <button id="charge" title="Chỉ đường trạm sạc (3)"><svg><use href="#bolt"/></svg><span>Pin xe</span><b id="chargeValue"></b><i></i></button>
  </div></nav>
  <button id="dashHit" aria-label="Mở màn hình trung tâm"></button>
  <div id="turns"><button id="turnL" title="Rẽ trái (Q)">↰</button><button id="forward" title="Đi thẳng (E)">↑</button><button id="turnR" title="Rẽ phải (X)">↱</button></div>
@@ -49,13 +50,14 @@
   <div id="gears"><b>P</b><b>R</b><b>N</b><b>D</b></div>
   <div id="battery"><div class="spread"><b id="percent"></b><span id="range"></span></div><div id="batteryRail"><i></i></div></div>
   <div id="quick"><button id="head"><svg><use href="#beam"/></svg>Đèn pha</button><button id="wiper"><svg><use href="#wipe"/></svg>Gạt mưa</button><button id="regen"><svg><use href="#bolt"/></svg>Tái sinh</button></div>
-  <div id="controls"><button id="day"><svg><use href="#sun"/></svg><span></span></button><button id="weather"><svg><use href="#rainIcon"/></svg><span></span></button></div>
+  <div id="controls"><button id="day"><svg><use href="#sun"/></svg><span></span></button><button id="weather"><svg><use href="#rainIcon"/></svg><span></span></button><button id="radio" title="Radio đêm (J)"><svg><use href="#hornIcon"/></svg><span>Radio</span></button></div>
  </section>
  <section id="driverApp">
   <canvas id="chartMap" width="1300" height="1125"></canvas>
   <header><button id="routesBtn"><i></i>Sài Gòn <span>⌄</span></button><span id="clock"></span>
   <button id="foodTab" class="vital" title="No bụng · Tìm quán ăn" aria-label="No bụng, tìm quán ăn"><svg><use href="#bowl"/></svg><b id="foodTabValue"></b><i></i></button>
   <button id="sleepTab" class="vital" title="Năng lượng · Tìm nhà nghỉ" aria-label="Năng lượng, tìm nhà nghỉ"><svg><use href="#moon"/></svg><b id="sleepTabValue"></b><i></i></button>
+  <button id="chargeTab" class="vital" title="Pin xe · Tìm trạm sạc" aria-label="Pin xe, tìm trạm sạc"><svg><use href="#bolt"/></svg><b id="chargeTabValue"></b><i></i></button>
   <button id="driveNow">Lái xe ↗︎</button></header>
   <div id="compass">B<svg><use href="#nav"/></svg></div>
   <div id="tripCard">
@@ -74,8 +76,8 @@
 <dialog id="chart"><div class="atlas"><div><small>BẢN ĐỒ  /  SÀI GÒN</small><canvas id="bigmap" width="720" height="675"></canvas></div><div><h2 id="tripName"></h2><p id="mapHint"></p><div id="choices"></div><button class="primary" id="closeMap">Trở lại</button></div></div></dialog>
 <dialog id="menu"><small>VF 8　 /　 CÀI ĐẶT</small><h2>Tạm dừng</h2>
 <p>Giữ Ga, vuốt ngang để đổi làn hoặc xoay vô lăng. Chọn ↰ ↑ ↱ trước vạch dừng để đổi hướng. Nếu không chọn, xe đi theo GPS. Dừng sát lề phải tại vùng xanh.</p>
-<div class="grid"><button id="audio"></button><button id="voice"></button><button id="quality"></button><button id="cycle"></button><button id="full">Toàn màn hình</button><button id="reset">Bắt đầu lại</button></div>
-<p>Chạm No bụng (1) hoặc Năng lượng (2) để tìm quán ăn, nhà nghỉ. Dưới 50% phải nghỉ trước khi nhận cuốc tiếp theo.</p><p id="stats"></p><p>WASD lái · Q/E/X chọn hướng · R lùi · H còi · T màn hình · M bản đồ · C camera · P dừng · F toàn màn hình</p>
+<div class="grid"><button id="audio"></button><button id="voice"></button><button id="radioBtn"></button><button id="quality"></button><button id="cycle"></button><button id="full">Toàn màn hình</button><button id="reset">Bắt đầu lại</button></div>
+<p>Chạm No bụng (1), Năng lượng (2) hoặc Pin xe (3) để tìm quán ăn, nhà nghỉ, trạm sạc. Tiến độ được lưu tự động.</p><p id="stats"></p><p>WASD lái · Q/E/X chọn hướng · R lùi · H còi · J radio · T màn hình · M bản đồ · C camera · P dừng · F toàn màn hình</p>
 <button id="resume" class="primary">Tiếp tục</button></dialog>
-<script src="three.js"></script><script src="vf8.js?v=street8"></script><script src="map.js?v=street6"></script><script src="details.js?v=street6"></script><script src="game.js?v=street8"></script><script src="voice.js?v=street6"></script><script src="systems.js?v=street6"></script><script src="boarding.js?v=street7"></script><script src="breaks.js?v=street6"></script><script src="ui.js?v=street6"></script>
+<script src="three.js"></script><script src="vf8.js?v=street9"></script><script src="map.js?v=street9"></script><script src="details.js?v=street6"></script><script src="game.js?v=street9"></script><script src="voice.js?v=street6"></script><script src="systems.js?v=street9"></script><script src="boarding.js?v=street7"></script><script src="breaks.js?v=street9"></script><script src="ui.js?v=street9"></script>
 </body></html>
