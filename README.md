@@ -1,24 +1,41 @@
-# VF8 Sài Gòn 3D
+# VF 8 • Sài Gòn Taxi
 
-Game lái taxi điện trong khung cảnh Sài Gòn về đêm, dựng bằng Three.js. Mô hình xe và tuyến đường được mô phỏng cho trò chơi.
+[Chơi trên trình duyệt](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=drive2) · [Sơ đồ UI, bảng màu và cách tích hợp](UI.md)
 
-[Chơi trên trình duyệt](https://vudinhnambr.github.io/VF8-Saigon-3D/?v=swipe1)
+Game lái taxi điện 3D dùng Three.js và HTML5. Mạng đường 16 giao lộ, 6 công trình và các khoản tiền đều được mô phỏng. Khoảng cách, vị trí, thông số xe và mức phạt chỉ dùng trong trò chơi.
 
-## Bản đồ Sài Gòn
+## Bắt đầu
 
-Tuyến đường vòng dài 2.592 m trong game đi qua Bến Thành, Nguyễn Huệ, Nhà hát Thành phố, Bến Bạch Đằng, Landmark 81 và Bùi Viện. Vị trí trên tuyến cố định, khoảng cách và cảnh quan được thu gọn cho trò chơi.
+1. Chạm **Sài Gòn** trên màn hình trung tâm để chọn một trong năm chuyến, hoặc nhận ngay đề nghị hiện tại. Thẻ cuốc mới có hiệu lực 10 giây. Chọn **Lái xe** để chạy tự do.
+2. Giữ **Ga** rồi dùng ngón khác vuốt trái hoặc phải để chuyển làn. Xoay vô lăng bằng cách kéo theo vành. Dùng hai nút ở cạnh vành để căn xe.
+3. Khi đến gần vùng xanh, về làn phải và phanh dừng hẳn. Nếu đi quá, giữ **Lùi** rồi thả để dừng. Đi quá điểm dừng hơn 38 m thì GPS sẽ tìm đường vòng lại.
+4. Trước ngã tư, chọn rẽ trái, đi thẳng hoặc rẽ phải. Nút tối biểu thị hướng không có đường. Nếu chưa chọn, xe tự bám tuyến GPS. Bấm lần nữa vào hướng đã chọn để hủy. Vượt vạch khi đèn đỏ bị trừ 10.000 ₫ trong game.
+5. Khi đã dừng đúng nơi trả khách, bấm **Hoàn thành chuyến đi** để nhận cước cùng 5.000 ₫ thưởng. Cước bắt đầu từ 20% giá dự kiến và tăng theo quãng đường, tối đa bằng giá trên thẻ.
 
-Chạm **Bản đồ** hoặc nhấn **M** trước khi nhận cuốc để chọn chuyến và đưa xe đến gần điểm đón. Thử **Bạch Đằng → Landmark 81** để đến tháp sau 493 m từ bến tàu. Khi đang chở khách, mở bản đồ để xem vị trí xe và quãng đường còn lại.
+Chạm biểu tượng màn hình hoặc chạm trực tiếp màn hình trên táp-lô để chỉnh xe. Bảng mở rộng tạm dừng xe. Chọn ngày, đêm, mưa hoặc trời khô sẽ chuyển sang điều khiển thời tiết thủ công. Bật lại chu kỳ tự động trong menu tạm dừng. Âm thanh bắt đầu sau lần chạm hoặc nhấn phím đầu tiên.
 
-## Cách chơi
+## Điều khiển
 
-- Trên điện thoại, xoay ngang màn hình, chạm **Nhận cuốc** và giữ **Ga**. Dừng trong vùng xanh sát lề phải để đón hoặc trả khách.
-- Khi giữ **Ga**, dùng ngón tay khác vuốt ngang trên phần đường bên trái hoặc bên phải màn hình. Vuốt sang trái để vào làn trái, vuốt sang phải để về làn sát lề. Chỉ cần vuốt một lần rồi thả tay. Nhấn **‹** hoặc **›** để tự chỉnh vị trí xe.
-- Giữ **Lùi** khi cần lùi xe. Nút **Góc nhìn** đổi camera. Có thể chọn đồ họa **Mượt** trong menu tạm dừng.
-- Trên máy tính, dùng phím mũi tên hoặc WASD để lái, R để lùi, C đổi góc nhìn, F toàn màn hình, P tạm dừng, Enter nhận cuốc.
+| Thao tác | Bàn phím | Tay cầm chuẩn Gamepad API |
+|---|---|---|
+| Ga, phanh, lùi | W, S, R | RT, LT, D-pad xuống |
+| Lái trong làn | A / D hoặc mũi tên | Cần trái |
+| Chọn trái, thẳng, phải | Q / E / X | LB / D-pad lên / RB |
+| Nhận, tiếp tục, hoàn thành | Enter | A |
+| Từ chối | Delete | B |
+| Bật hoặc đóng tablet | T | X |
+| Chọn cuốc trên bản đồ | M và chuột | View, D-pad, A để chọn, B để đóng |
+| Đổi góc nhìn | C | Y |
+| Còi | H | Nhấn cần trái |
+| Tạm dừng | P | Start |
+| Đèn pha, gạt mưa, phanh tái sinh | L / G / B | Dùng màn hình |
+| Ngày đêm, mưa | Y / U | Dùng màn hình |
+| Toàn màn hình | F | Dùng màn hình |
 
-## Chạy trên máy
+Bố trí phím tay cầm theo chuẩn Xbox. Chạm màn hình một lần nếu trình duyệt chưa cho phát âm thanh. Có thể chọn đồ họa **Mượt** hoặc **Chi tiết**, tắt tiếng xe và tắt GPS giọng Việt riêng trong menu tạm dừng.
 
-Chạy `python -m http.server 8000` trong thư mục dự án và mở http://localhost:8000 với trình duyệt hỗ trợ WebGL. Để đóng gói thành một tệp HTML ngoại tuyến, chạy `python build.py`.
+## Mã nguồn
 
-Tệp LICENSE chứa giấy phép MIT của thư viện Three.js đi kèm.
+Không cần cài thư viện để chạy game. Mở thư mục dự án, chạy `python -m http.server 8000`, rồi mở http://localhost:8000 trong trình duyệt hỗ trợ WebGL. Chạy `python build.py` để ghép toàn bộ mã, hiệu ứng và tiếng nói vào một tệp `VF8-Saigon-3D.html` chơi ngoại tuyến.
+
+Các tệp giao diện chính gồm [index.html](index.html), [ui.css](ui.css) và [ui.js](ui.js). Logic mô phỏng nằm trong [game.js](game.js), [systems.js](systems.js), [map.js](map.js) và [vf8.js](vf8.js). [voice.js](voice.js) chứa lời nhắc tiếng Việt tạo bằng eSpeak NG. Hiệu ứng âm thanh dùng Web Audio. [LICENSE](LICENSE) đi kèm thư viện Three.js.

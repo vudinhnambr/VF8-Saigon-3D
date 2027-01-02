@@ -1,0 +1,132 @@
+// Vehicle state, weather, traffic and real-time synthesized effects.
+let panelOpen=true,head=true,wiper=true,regen=true,rainfall=true,daylight=0,cycle=true,blink=0;
+let charge=84,energy=0,tripMetres=0,fines=0,gpsCue='',lastSky=0;
+let audio=true,voice=true,ctx,engine,gain,noise,voiceNode,voiceId=0;
+const buffers={},skyNight=new T.Color(0x101b39),skyDay=new T.Color(0x91d2f5);
+const fogNight=new T.Color(0x253661),fogDay=new T.Color(0xc2dbea);
+const hemi=scene.children.find(o=>o.isHemisphereLight);
+const indicators=[-1,1].map(s=>box(car,0xffad32,s*.77,1.048,2.38,.28,.072,.06));
+function updateEnergy(dt,dz){
+ const m=Math.abs(v);
+ energy=regen&&m>.2&&(!keys.gas&&!keys.reverse||keys.brake)?-Math.min(1,.18+m/39+(keys.brake?.36:0)):
+  keys.gas||keys.reverse?Math.min(1,.38+m/44):0;
+ charge=clamp(charge-Math.abs(dz)*.00031*(energy<0?energy*.7:1+energy*.5),0,100)
+}
+function environment(){
+ if(cycle){
+  daylight=clamp(.5-.78*Math.cos(time*pi/110),0,1);
+  rainfall=Math.floor(time/72)%2===0
+ }
+ scene.background.copy(skyNight).lerp(skyDay,daylight);
+ scene.fog.color.copy(fogNight).lerp(fogDay,daylight);
+ scene.fog.density=.0078+(rainfall?.0016:0);
+ hemi.intensity=1.55+daylight*1.8;
+ solid.color.setRGB(1+.45*daylight,1+.47*daylight,1+.48*daylight);
+ wet.uniforms.sky.value=daylight;wet.uniforms.beam.value=head?1:0;wet.uniforms.storm.value=+rainfall;
+ const glassOn=mode===1&&!arrival&&!backing;
+ $('windshield').classList.toggle('wet',glassOn&&rainfall&&!wiper);
+ $('windshield').classList.toggle('wiping',glassOn&&wiper);
+ indicators.forEach((o,i)=>o.visible=turnSignal()===i*2-1&&time%.8<.42)
+}
+function turnSignal(){
+ if(blink)return blink;
+ if(laneTarget!==null)return Math.sign(laneTarget-x);
+ return t>L-67?sides(edge,nextEdge()):0
+}
+function setupTraffic(){
+ cars.forEach((a,i)=>{
+  a.e=edges[(i*13+9)%edges.length];a.t=30+(i*31)%137;
+  a.l=Math.abs(a.l);a.v=Math.abs(a.v);
+  if(i===1||i===3||i===5){
+   a.e=sites[0].e;a.t=i===1?73:i===3?56:18;
+   a.l=i===3?2.15:6.4
+  }
+  if(i===2){a.e=edgeAt(9,2);a.t=96}
+ })
+}
+function traffic(dt){
+ for(const a of cars){
+  let move=a.v*dt;
+  if(signal(a.e.b,a.e.d).phase!==0&&a.t<=L-18)move=Math.min(move,L-18-a.t);
+  if(a.e===edge&&Math.abs(x-a.l)<1.94){
+   const gap=a.t-t;
+   if(gap<=0)move=Math.min(move,Math.max(0,-gap-5));
+   else if(v>0)v=Math.min(v,Math.max(0,(gap-4.75+move)/dt))
+  }
+  for(let b of cars)if(b!==a&&a.e===b.e&&Math.abs(a.l-b.l)<1.9&&b.t>a.t)
+   move=Math.min(move,Math.max(0,b.t-a.t-5));
+  a.t+=move;
+  if(a.t>L){
+   const opts=options(a.e);
+   a.e=opts.find(f=>a.e.d===f.d)||opts[0];a.t-=L
+  }
+ }
+}
+function soundStart(){
+ if(ctx){if(ctx.state==='suspended')ctx.resume();return}
+ if(!window.AudioContext)return;
+ ctx=new AudioContext();
+ const osc=ctx.createOscillator(),amp=ctx.createGain();
+ engine=osc.frequency;gain=amp.gain;gain.value=0;osc.type='sine';osc.connect(amp).connect(ctx.destination);osc.start();
+ const src=ctx.createBufferSource(),b=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
+ let data=b.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(.68+.2*Math.sin(i/3407));
+ const filter=ctx.createBiquadFilter(),rainGain=ctx.createGain();filter.frequency.value=2900;
+ noise=rainGain.gain;noise.value=0;src.buffer=b;src.loop=true;src.connect(filter).connect(rainGain).connect(ctx.destination);src.start();
+ for(const [key,base] of Object.entries(clips)){
+  let bytes=Uint8Array.from(atob(base),c=>c.charCodeAt(0));
+  buffers[key]=ctx.decodeAudioData(bytes.buffer).catch(()=>null)
+ }
+}
+function mixSound(){
+ if(!ctx)return;
+ const on=!paused&&!panelOpen&&!document.hidden&&audio;
+ const speed=Math.abs(v);
+ engine.setTargetAtTime(72+speed*14,ctx.currentTime,.06);
+ gain.setTargetAtTime(on?Math.min(.06,speed*.009):0,ctx.currentTime,.05);
+ noise.setTargetAtTime(on&&rainfall?.095:0,ctx.currentTime,.12)
+}
+function silence(){
+ voiceId++;if(voiceNode){voiceNode.stop();voiceNode=null}
+ window.speechSynthesis?.cancel();mixSound()
+}
+function horn(){
+ soundStart();if(!ctx||!audio)return;
+ for(let hz of [366,465]){
+  const o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime;
+  o.type='triangle';o.frequency.value=hz;g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.13,now+.02);g.gain.setValueAtTime(.13,now+.26);g.gain.linearRampToValueAtTime(0,now+.32);
+  o.connect(g).connect(ctx.destination);o.start();o.stop(now+.35)
+ }
+}
+const spoken={left:'Rẽ trái',right:'Rẽ phải',straight:'Đi thẳng',gps:'Đi theo chỉ dẫn',stop:'Dừng xe bên phải',red:'Đèn đỏ',back:'Lùi xe',pickup:'Đi đón khách',drop:'Đã đón khách',done:'Đã đến nơi'};
+async function say(id){
+ if(!voice||!ctx||paused||document.hidden)return;
+ silence();const seq=voiceId;
+ const buffer=await buffers[id];if(seq!==voiceId)return;
+ if(buffer){
+  voiceNode=ctx.createBufferSource();voiceNode.buffer=buffer;voiceNode.connect(ctx.destination);voiceNode.start()
+ }else if(window.speechSynthesis){
+  let phrase=new SpeechSynthesisUtterance(spoken[id]);phrase.lang='vi-VN';speechSynthesis.speak(phrase)
+ }
+}
+function announce(){
+ if(!goal||arrival||panelOpen||!ctx)return;
+ const dist=distance(),left=L-t;
+ let cue=dist< -9.5?'back':dist<55?'stop':left<78&&left>19?['left','straight','right'][sides(edge,nextEdge())+1]:'';
+ if(cue&&gpsCue!==cue){gpsCue=cue;say(cue)}
+}
+for(const e of ['pointerdown','keydown'])document.addEventListener(e,soundStart,{capture:true,once:true});
+$('horn').onclick=horn;
+function settings(){
+ write('audio','Âm xe · '+(audio?'Bật':'Tắt'));write('voice','GPS giọng Việt · '+(voice?'Bật':'Tắt'));
+ write('cycle','Ngày đêm tự động · '+(cycle?'Bật':'Tắt'));
+ write('stats','Vượt đèn đỏ '+fines+' lần · Phạt 10.000 ₫/lần trong game')
+}
+$('audio').onclick=()=>{audio=!audio;settings()};
+$('voice').onclick=()=>{voice=!voice;silence();gpsCue='';settings()};
+$('cycle').onclick=()=>{cycle=!cycle;settings()};
+$('day').onclick=()=>{cycle=false;daylight=daylight<.5?1:0;render()};
+$('weather').onclick=()=>{cycle=false;rainfall=!rainfall;render()};
+$('head').onclick=()=>{head=!head;render()};
+$('regen').onclick=()=>{regen=!regen;tabletLive()};
+$('wiper').onclick=()=>{wiper=!wiper;render()};
+setupTraffic();

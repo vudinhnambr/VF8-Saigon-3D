@@ -1,0 +1,139 @@
+:root{color-scheme:dark;--cyan:#00d2b8;--panel:#081626e8;--line:#b0d8ff30;--sub:#afc3d6;--blue:#42acff;--green:#36ef99;--amber:#ffc052;--red:#ff556b;--pad:max(10px,env(safe-area-inset-left));--ped:clamp(52px,7.9vw,90px)}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#081727;color:white;font:14px Arial,sans-serif;font-variant-numeric:tabular-nums}
+body>canvas,#shade,#windshield,#driveUI{position:fixed;inset:0;width:100%;height:100%}
+body>canvas{z-index:-1}
+svg{height:20px;width:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+button,aside,footer,#earn,dialog,#junction,#laneHint,#toast{font:inherit;color:white;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px #0003}
+button{cursor:pointer;padding:10px;font-weight:bold;min-width:0}
+button:hover{border-color:#b2fff0}button:active,.held,#steer .turn,button.selected{background:#005e5b!important;color:white;border-color:var(--cyan)}
+button:disabled{opacity:.32;cursor:default}
+button.primary{background:var(--cyan);color:#001f22;border:none;font-weight:800}
+[hidden]{display:none!important}
+small{font:bold 10px Arial;letter-spacing:.1em;color:#62f7df}
+.spread,header{display:flex;align-items:center;justify-content:space-between}
+#shade{background:radial-gradient(ellipse,#04142822,#020b18bd);backdrop-filter:blur(3px)}
+#tablet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(96vw,167dvh,1100px);aspect-ratio:16/9;display:grid;grid-template-columns:35% 65%;container-type:inline-size;background:#081625ed;backdrop-filter:blur(18px);overflow:hidden;border-radius:clamp(12px,2.3vw,31px);box-shadow:0 0 0 2px #526575,0 0 0 7px #050c14,0 24px 65px #000a}
+#tablet button{font-size:1.56cqw;border-radius:1.3cqw;padding:0;letter-spacing:.01em}
+#tablet svg{width:2.6cqw;height:2.6cqw}
+#vehicle{display:flex;flex-direction:column;justify-content:space-between;padding:2.7cqw 2.3cqw 2.3cqw;background:radial-gradient(ellipse 90% 42% at 42% 29%,#16495a66,transparent),linear-gradient(145deg,#172e4133,#06122188);border-right:1px solid var(--line)}
+#vehicle header{gap:1cqw;justify-content:start;font-size:2.4cqw;letter-spacing:.09em}
+#vehicle header svg{width:4.3cqw;height:2.7cqw}
+#vehicle small{font-size:1.1cqw;color:#87f5e1;border:1px solid #00d2b866;border-radius:.5cqw;padding:.32cqw .62cqw}
+#carStage{position:relative;height:16.4cqw;margin:0 -1.4cqw;background:radial-gradient(ellipse 49% 18% at 52% 80%,#00eacc33,transparent)}
+#model{width:100%;height:100%;object-fit:contain}
+#gears,#quick,#controls,#actions{display:flex;gap:.87cqw}
+#gears{border-radius:1.25cqw;background:#030d18a6;border:1px solid #b0d8ff1c;padding:.4cqw}
+#gears b{flex:1;text-align:center;font:600 1.85cqw/3.45cqw Arial;color:var(--sub);border-radius:.85cqw}
+#gears .active{background:var(--cyan);color:#031820;box-shadow:0 0 1.8cqw #00d2b849}
+#battery{font-size:1.55cqw;color:var(--sub)}
+#percent{font-size:2.4cqw;color:var(--cell)}
+#batteryRail,#countdown{margin-top:1cqw;height:.73cqw;border-radius:1cqw;background:#35465a;overflow:hidden}
+#batteryRail i,#countdown i{display:block;height:100%;transform-origin:left;background:var(--cell);border-radius:inherit}
+#quick button,#controls button{display:flex;justify-content:center;align-items:center;gap:.65cqw;flex:1;height:7.35cqw;flex-direction:column;font-size:1.36cqw;background:#152536}
+#quick button[aria-pressed=true]{border-color:#00d2b877;color:#6dffe9;background:#00d2b818}
+#controls button{flex-direction:row;height:4.3cqw;background:#132334;color:#cde3ef;font-size:1.48cqw}
+#controls svg{width:2.1cqw}
+#driverApp{position:relative;background:#091827;overflow:hidden}
+#driverApp header{position:absolute;top:1.9cqw;left:2cqw;right:2cqw;gap:1cqw;font-size:1.6cqw;font-weight:bold}
+#driverApp header button{display:flex;align-items:center;gap:.85cqw;height:4.5cqw;padding:0 1.5cqw;background:#081929ee}
+#driverApp header i,#signal i{width:1cqw;height:1cqw;background:var(--cyan);box-shadow:0 0 12px currentColor;color:var(--cyan);border-radius:50%}
+#driverApp header span{color:var(--sub)}#driverApp #clock{margin-right:auto;text-shadow:0 0 5px black;color:white}
+#driverApp #driveNow{color:#a1fff2}
+#chartMap{width:100%;height:100%;position:absolute}
+#compass{position:absolute;right:2cqw;top:8.2cqw;background:#051423df;display:grid;justify-items:center;font:bold 1.2cqw Arial;border-radius:2cqw;padding:.7cqw}
+#compass svg{color:#ff7882;fill:currentColor;width:2cqw;height:2cqw}
+#tripCard{position:absolute;bottom:1.9cqw;left:1.9cqw;right:1.9cqw;padding:1.85cqw 2.1cqw 1.95cqw;background:linear-gradient(135deg,#13273aed,#091827f5);border-radius:1.9cqw;border:1px solid #9ed5f64d;box-shadow:0 1cqw 4cqw #0008;backdrop-filter:blur(16px)}
+#tripCard.enter{animation:enter .44s cubic-bezier(.18,.9,.28,1)}
+@keyframes enter{from{opacity:0;transform:translateY(70%)}to{opacity:1;transform:none}}
+#tripStatus{font-size:1.42cqw;text-transform:uppercase;color:var(--cyan);letter-spacing:.1em}
+#seconds{font-size:1.6cqw;color:#d1e6f2}#stars{color:var(--amber);font-size:1.9cqw;letter-spacing:.14em}
+#tripData{display:flex;align-items:center;justify-content:space-between;margin:1.38cqw 0 1.28cqw}
+#itinerary{position:relative;padding-left:2.4cqw;display:grid;gap:.86cqw;font-size:2.06cqw}
+#itinerary:before{content:'';position:absolute;left:.5cqw;top:18%;height:64%;border-left:1px dashed #bdd4e2}
+#itinerary b:before{content:'';position:absolute;left:0;margin-top:.57cqw;width:1.12cqw;height:1.12cqw;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 .26cqw #10384a}
+#itinerary #dropoff:before{background:var(--amber);border-radius:20%}
+#cost{text-align:right}#fare{display:block;font-size:2.65cqw}#length{font-size:1.42cqw;color:var(--sub);line-height:1.65}
+#countdown{height:.39cqw;margin:0 0 1.45cqw}#countdown i{background:var(--cyan)}
+#actions button{height:5.15cqw;flex:1;text-transform:uppercase;font-size:1.65cqw;letter-spacing:.04em}
+#actions #decline{background:#26394c;flex:.65}
+#driveUI>*{position:fixed}
+#driveUI{pointer-events:none}
+#driveUI button,#driveUI aside{pointer-events:auto}
+aside{top:var(--pad);left:var(--pad);width:clamp(145px,22vw,230px);overflow:hidden;padding:10px}
+#mapOpen{display:block;width:100%;height:clamp(60px,12vh,117px);padding:0;overflow:hidden;border-radius:8px;margin-bottom:7px}
+#mini{width:100%;height:100%;display:block}
+#label,#info{font-size:12px;color:#79ffe8}#place{display:block;margin:4px 0}
+#info{color:#bcd0e0}#offerOpen{width:100%;padding:6px;margin-top:6px;font-size:12px;color:#81ffea;border-radius:9px}
+nav{right:var(--pad);top:var(--pad);text-align:right}
+#earn{display:inline-grid;text-align:right;padding:8px 13px;gap:4px;margin-bottom:7px}
+nav button{width:42px;height:42px;padding:0}
+#junction{top:var(--pad);left:50%;transform:translateX(-50%);display:flex;align-items:center;padding:10px 14px;font-weight:bold;gap:10px}
+#signal{display:flex;align-items:center;gap:6px}#signal i{width:12px;height:12px}
+#guide{border-left:1px solid var(--line);padding-left:10px}
+#turns{top:calc(var(--pad) + 46px);left:50%;transform:translateX(-50%);display:flex;gap:4px}
+#turns button{font-size:23px;width:48px;height:42px;padding:0}
+#turns button.suggest{border-color:var(--cyan);color:#72ffea}
+article,footer{bottom:max(13px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:5px}
+#steer{left:var(--pad);align-items:center}#pedals{right:var(--pad)}
+article button{width:var(--ped);height:clamp(55px,13vh,86px);font-size:14px;background:#071427cc}
+#rim{background:transparent;box-shadow:none;border:none;padding:0;width:clamp(85px,14vw,140px);height:auto;aspect-ratio:1}
+#rim svg{width:100%;height:100%}
+#left,#right{font-size:26px;padding:0;width:calc(var(--ped)*.6)}
+#gas{height:clamp(76px,18vh,122px);background:#007b70da;border-color:#60ffe4}
+#reverse{background:#815318dd;border-color:#fbc270}
+#brake{background:#712d43dd;border-color:#ff879a}
+#horn{position:absolute;right:0;bottom:calc(100% + 6px);width:42px;height:42px;padding:0}
+#laneHint{font-size:11px;padding:4px 8px;position:absolute;bottom:101%;left:50%;transform:translateX(-50%);color:#affff2;white-space:nowrap}
+footer{left:50%;transform:translateX(-50%);padding:8px 14px;display:block;text-align:center;width:154px}
+footer small{font-size:9px;color:#bbcfdd}
+#gear{color:var(--cyan)}#speed{font:bold 37px/1 ui-monospace,monospace;letter-spacing:-2px}
+#alerts{display:flex;justify-content:space-between;align-items:center;color:#52667a}
+#alerts svg{width:18px;height:18px}#alerts .lit{color:var(--green);animation:flash .85s steps(1) infinite}
+#lightLed.lit{color:var(--blue);animation:none}#blind.lit{color:var(--amber)}
+@keyframes flash{55%{opacity:.32}}
+#gauge{position:relative;height:5px;background:#273b4e;border-radius:8px;margin:4px 0}
+#gauge:after{content:'';position:absolute;left:38%;top:-2px;height:9px;border-left:1px solid white}
+#gauge i{display:block;position:absolute;height:100%;border-radius:6px;box-shadow:0 0 7px currentColor;transition:width .14s}
+footer .spread small{font-size:8px}
+#finishQuick{top:26%;left:50%;transform:translateX(-50%)}
+#dashHit{background:transparent;border:0;padding:0;border-radius:3px}
+#toast,#reward{position:fixed;top:26%;left:50%;transform:translateX(-50%);pointer-events:none;padding:9px 14px;color:#adfff2;font-weight:bold;text-align:center}
+#reward{top:34%;font-size:26px;text-shadow:0 2px 6px black;animation:pay 2.4s ease-out forwards}
+@keyframes pay{0%{opacity:0;transform:translate(-50%,15px) scale(.8)}24%,68%{opacity:1;transform:translate(-50%,-10px)}100%{opacity:0;transform:translate(-50%,-65px)}}
+body.arrive #driveUI>*:not(article):not(#finishQuick){visibility:hidden}body.arrive article{opacity:.4}
+body.arrive #toast{top:3%}
+#windshield{pointer-events:none;overflow:hidden}
+#windshield.wet{background:radial-gradient(ellipse at 22% 13%,#d9efff55 0 1px,transparent 2px) 0 0/63px 85px,radial-gradient(ellipse at 78% 41%,#c4eeff60 0 1.3px,transparent 2.4px) 0 0/117px 54px}
+#windshield i{position:absolute;bottom:16%;left:45%;width:7px;height:56vh;background:#091321;transform-origin:bottom;display:none}
+#windshield.wiping i{display:block;animation:wipe 1.65s ease-in-out infinite}
+@keyframes wipe{0%,100%{transform:rotate(-78deg)}50%{transform:rotate(68deg)}}
+dialog{width:min(480px,95vw);max-height:94dvh;overflow:auto;padding:18px;background:#091928f7}
+dialog,dialog *{touch-action:pan-y}dialog::backdrop{background:#000a}
+h2{margin:6px 0;font-size:20px}p{font-size:13px;color:var(--sub);line-height:1.5;margin:8px 0}
+dialog button{width:100%;font-size:13px;margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 5px}
+#chart{width:min(720px,96vw)}#bigmap{display:block;width:100%;margin-top:6px;border-radius:14px}
+@media(min-width:601px){.atlas{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center}}
+@media(max-height:500px){aside{padding:7px;width:clamp(136px,22vw,194px)}#label,#info{font-size:11px}#place{font-size:13px}#laneHint{display:none}#rim{width:clamp(78px,24vh,105px)}#turns button{height:34px;width:40px}#junction{font-size:12px;padding:7px 10px}#turns{top:47px}footer{width:125px;padding:6px 9px}#speed{font-size:30px}#toast{top:28%;font-size:12px}dialog{padding:12px}dialog button{padding:8px}#finishQuick{top:32%}}
+@media(max-width:600px){:root{--pad:7px;--ped:14vw}nav button{width:35px;height:36px}aside{width:43vw;padding:7px}#place{font-size:13px}#junction{left:auto;right:var(--pad);transform:none;top:112px;font-size:11px;padding:7px;gap:5px}#turns{top:151px;right:var(--pad);left:auto;transform:none}#turns button{width:40px;height:36px}#rim{width:22vw}article button{padding:3px;font-size:12px}footer{bottom:calc(24px + clamp(76px,18vh,122px));width:116px;padding:5px 9px}#speed{font-size:27px}#laneHint{display:none}#toast{top:32%;width:max-content;max-width:80vw}#finishQuick{top:37%;width:max-content}}
+@media(max-width:560px) and (orientation:portrait){
+ #tablet{width:94vw;aspect-ratio:auto;display:flex;flex-direction:column;max-height:94dvh;overflow-y:auto}
+ #vehicle{display:grid;grid-template-columns:38% 62%;padding:3cqw;gap:1.8cqw 0;align-items:center}
+ #vehicle header{font-size:4cqw}#vehicle header svg{width:7cqw;height:5cqw}#vehicle small{font-size:2cqw}
+ #carStage{grid-row:2/4;height:19cqw}#gears b{font-size:3.5cqw;line-height:6cqw}
+ #percent{font-size:4cqw}#battery{font-size:3cqw}#batteryRail{height:1.3cqw}
+ #quick{grid-column:1/3}#controls{grid-column:2;grid-row:1}#tablet button{font-size:3.4cqw;border-radius:2.6cqw}
+ #controls button{height:8cqw}#quick button{height:11cqw;font-size:3cqw;flex-direction:row}#tablet svg{width:5cqw;height:5cqw}
+ #driverApp{height:105cqw;flex:none}#driverApp header{font-size:3cqw;top:3cqw;left:3cqw;right:3cqw}#driverApp header button{height:9cqw;padding:0 3cqw}#driverApp header i{width:2cqw;height:2cqw}
+ #compass{top:14cqw;font-size:2.6cqw;padding:1.2cqw}#tripCard{padding:3cqw;border-radius:3cqw;bottom:3cqw}
+ #tripStatus,#seconds,#stars{font-size:3.1cqw}#tripData{margin:2.6cqw 0}#itinerary{font-size:3.65cqw;gap:2cqw;padding-left:4cqw}
+ #itinerary b:before{width:2cqw;height:2cqw;margin-top:1cqw}#itinerary:before{left:1cqw}#fare{font-size:4.5cqw}#length{font-size:2.95cqw}
+ #countdown{height:.9cqw;margin-bottom:3cqw}#actions button{height:11cqw;font-size:3.4cqw}
+ #tablet,#tablet *{touch-action:pan-y}
+}
+
+#finishQuick{top:auto;bottom:6%;width:max-content;max-width:86vw}
+body.arrive #finishQuick{bottom:6%;top:auto}
+@media(max-width:600px){#finishQuick,body.arrive #finishQuick{bottom:34%}}
+@media(max-height:350px){#horn{width:36px;height:36px}#rim{width:74px}#steer{bottom:7px}aside{padding:4px}#mapOpen{height:46px}}

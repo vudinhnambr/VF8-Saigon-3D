@@ -102,7 +102,6 @@ for(let i=0;i<9;i++){
  for(let j=0;j<4;j++)box(b,0xc1ccdf,s*4.2,.015,-j*6,.108,.012,3);
  box(b,0xddd6be,s*8.3,.016,-12,.1,.01,24);
  box(b,0xffbb39,s*.095,.015,-12,.065,.015,24);
- if(i%3===0)for(let j=0;j<8;j++)box(b,0x9aa7be,s*(j+.5),.021,-17,.59,.01,3.1)
  }
  // Only merge road geometry, so the right-hand shops can clear the plazas.
  const stores=b.children.filter(o=>o.userData.shopSide!==undefined);
@@ -121,30 +120,29 @@ const windows=texture(256,512,c=>{
  c.fillStyle='#70addf';c.fillRect(0,1,256,2);
 });
 windows.transparent=false;
-for(let i=0;i<loopLength;i+=20){
- let p=at(i,57+rnd(i)*35);
- if(points.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<43))continue;
- let h=19+42*rnd(i+2);
- box(towers,windows,p.x,h/2,p.z,16,h,14).rotation.y=Math.atan2(-p.u,-p.w);
-}
-batch(towers);
-sites.forEach(buildSite);
 
+for(let i=-1;i<=9;i++)for(let j=-1;j<=9;j++){
+ let X=i*72+7,Z=j*72+7;
+ if((X>-39&&X<615&&Z>-39&&Z<615)&&(Math.abs(X-Math.round(X/L)*L)<42||Math.abs(Z-Math.round(Z/L)*L)<42))continue;
+ let h=32+56*rnd(i+j*17);
+ box(towers,windows,X,h/2,Z,21,h,21)
+}
+batch(towers);world.add(towers);
 const surface=texture(128,256,(c,w,h)=>{
  let d=c.createImageData(w,h);
  for(let j=0;j<w*h;j++){d.data[j*4]=rnd(j)*255;d.data[j*4+1]=rnd(j+123)*255;d.data[j*4+3]=255}
  c.putImageData(d,0,0)
 }).map;
 surface.colorSpace=T.NoColorSpace;surface.wrapS=surface.wrapT=T.RepeatWrapping;
-const mirror=cam.clone(),rt=new T.WebGLRenderTarget(560,320),wet=new T.ShaderMaterial({uniforms:{surface:{value:surface},reflection:{value:rt.texture},res:{value:new T.Vector2()},offset:{value:0},cx:{value:0}},
+const mirror=cam.clone(),rt=new T.WebGLRenderTarget(560,320),wet=new T.ShaderMaterial({uniforms:{beam:{value:1},storm:{value:1},sky:{value:0},surface:{value:surface},reflection:{value:rt.texture},res:{value:new T.Vector2()},offset:{value:0},cx:{value:0}},
 vertexShader:`varying vec3 wp;void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-fragmentShader:`uniform sampler2D surface,reflection;uniform vec2 res;uniform float offset,cx;varying vec3 wp;
+fragmentShader:`uniform sampler2D surface,reflection;uniform vec2 res;uniform float offset,cx,beam,storm,sky;varying vec3 wp;
 void main(){vec2 uv=gl_FragCoord.xy/res;uv.y=1.-uv.y;vec2 pos=wp.xz-vec2(0.,offset);
 vec2 grit=texture2D(surface,pos*vec2(.035,.086)).rg;
 float n=grit.r,r=grit.g;
 uv+=vec2(.006*(n-.5),.032*(r-.5)+.018*(n-.5));vec3 col=texture2D(reflection,uv).rgb;
 float d=-wp.z;float light=smoothstep(1.,4.,d)*(1.-smoothstep(4.,25.,d))*(1.-smoothstep(0.,1.6+d*.24,abs(cx-wp.x)));
-vec3 a=vec3(.009,.017,.037)*(.7+n*.6)+col*(.16+.29*r)+vec3(.08,.12,.14)*light;
+vec3 a=vec3(.009,.017,.037)*(.7+n*.6)+col*(.03+storm*(.13+.29*r))+vec3(.18,.22,.25)*light*beam+vec3(.105,.126,.158)*sky;
 gl_FragColor=vec4(mix(a,vec3(.019,.036,.112),smoothstep(45.,165.,d)),1.);
 #include <colorspace_fragment>
 }`});
@@ -192,6 +190,8 @@ rain.material=new T.ShaderMaterial({transparent:true,depthWrite:false,
  p.z=mod(p.z+shift+36.,48.)-36.;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,fragmentShader:`void main(){gl_FragColor=vec4(.63,.82,1.,.22);}`});
+
+buildCity();
 // Stream all lamp halos in one draw, including reflections.
 const sources=[];
 scene.traverse(o=>{if(o.isSprite){sources.push(o);o.visible=false}});
@@ -215,9 +215,11 @@ function syncLights(){
  sources.forEach((o,i)=>{
   const p=o.parent,c=o.material.color;
   if(!p.visible){centers.setXYZ(i,0,-500,0);return}
-  const dx=o.position.x, dz=o.position.z, a=p.rotation.y;
-  centers.setXYZ(i,p.position.x+dx*Math.cos(a)+dz*Math.sin(a),p.position.y+o.position.y,p.position.z+dz*Math.cos(a)-dx*Math.sin(a));
-  const intensity=o.material.opacity;
+
+  if(!p.parent?.visible){centers.setXYZ(i,0,-500,0);return}
+  const m=p.matrixWorld.elements,dx=o.position.x,dz=o.position.z;
+  centers.setXYZ(i,m[12]+dx*m[0]+dz*m[8],m[13]+o.position.y,m[14]+dx*m[2]+dz*m[10]);
+  const intensity=o.material.opacity*(1-daylight*.87);
   tint.setXYZ(i,c.r*intensity,c.g*intensity,c.b*intensity)
  });
  centers.needsUpdate=tint.needsUpdate=true;lampGeo.instanceCount=sources.length
@@ -228,33 +230,12 @@ let backing=false,autoFull=true,changing=false;
 const reverseLights=[-1,1].map(side=>box(car,0xf5ffff,side*.57,.905,2.392,.185,.033,.012));
 const cameraNames=['Sau xe','Khoang lái','Toàn cảnh','Xem đầu xe khi đỗ'];
 let arrival=0,arrivedSite=null;
-let z=-108,v=0,x=6.25,dir=0,mode=0,keys={},state=0,start=0,target=0,total=0,n=0,time=0,paused=false,last=0,timer;
+let z=-108,v=0,x=6.25,dir=0,mode=0,keys={},state=0,total=0,n=0,time=0,paused=false,last=0,timer;
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),money=a=>a.toLocaleString('vi-VN')+' ₫';
 function message(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2300)}
+
 const prevUI={};
 function write(id,val){if(prevUI[id]!==val){$(id).textContent=val;prevUI[id]=val}}
-function ui(){
- navigation();
- if(prevUI.arrival!==!!arrival){document.body.classList.toggle('arrive',!!arrival);prevUI.arrival=!!arrival}
- if(prevUI.stage!==state)document.body.classList.toggle('riding',!!state);
- let j=jobs[n],d=target-z;
- write('speed',Math.round(Math.abs(v)*3.6));
- if(prevUI.rear!==backing){
-  prevUI.rear=backing;document.body.classList.toggle('back',backing);
-  write('gear',backing?'R':'D');write('model',backing?'CAMERA LÙI':'VINFAST VF 8')
- }
- if(prevUI.total!==total){write('cash',money(total));prevUI.total=total}
- if(prevUI.stage!==state||prevUI.job!==n){
-  prevUI.stage=state;prevUI.job=n;
-  write('label',['● CUỐC MỚI  •  SÀI GÒN','● ĐÓN KHÁCH','● TRẢ KHÁCH'][state]);
-  write('place',j[state===2?1:0]);$('take').hidden=!!state;
-  if(!state)write('info','→ '+j[1]+' · '+money(j[2]))
- }
- if(state)write('info',Math.abs(d)<=9.5?(x<5?'Sát lề phải':backing?'Thả Lùi để dừng':'Phanh dừng hẳn'):d<0?'Lùi '+Math.ceil(-d)+' m · Sát lề phải':(Math.ceil(d)+' m · '+(d<v*v/18+13?'Phanh ngay':'Sát lề phải')));
- const progress=state?Math.round(clamp((z-start)/Math.max(1,target-start),0,1)*300):0;
- if(prevUI.progress!==progress){$('bar').style.transform='scaleX('+progress/300+')';prevUI.progress=progress}
-}
-$('take').onclick=e=>{if(state)return;if(e.isTrusted)tryFull();arrival=0;state=1;start=z;target=upcoming(routes[n][0],z);if(mode===3)mode=0;ui()};
 // A horizontal gesture picks a lane. Only movement of the car moves it sideways.
 let swipe=null,laneTarget=null;
 function chooseLane(lane){
@@ -264,11 +245,11 @@ function chooseLane(lane){
  $('laneHint').textContent=lane===null?'⇆  Vuốt đổi làn':lane===2.1?'←  Làn trái':'Làn phải  →';
 }
 function resetInput(){
- swipe=null;chooseLane(null);keys={};dir=0;
+ wheelTouch=null;wheelInput=0;swipe=null;chooseLane(null);keys={};dir=0;
  document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
 }
 document.addEventListener('pointerdown',e=>{
- if(paused||arrival||swipe||e.button!==0||keys.left||keys.right||e.target.closest('button,dialog,aside,nav,section'))return;
+ if(panelOpen||paused||arrival||swipe||e.button!==0||keys.left||keys.right||e.target.closest('button,dialog,aside,nav,section'))return;
  // A second touch can steer while a pedal retains capture of the first one.
  swipe={id:e.pointerId,x:e.clientX,y:e.clientY,threshold:clamp(innerWidth*.055,28,48)};
  document.documentElement.setPointerCapture(e.pointerId)
@@ -295,8 +276,8 @@ for(const type of ['lostpointercapture','pointercancel']){
  document.addEventListener(type,e=>{if(swipe?.id===e.pointerId)swipe=null})
 }
 function steer(dt){
- const manual=+!!keys.right-!!keys.left;
- if(keys.left||keys.right){
+ const manual=wheelTouch?wheelInput:padAxis||(+!!keys.right-!!keys.left);
+ if(keys.left||keys.right||wheelTouch||padAxis){
   swipe=null;
   if(laneTarget!==null)chooseLane(null)
  }
@@ -308,56 +289,50 @@ function steer(dt){
   x=laneTarget;dir=0;chooseLane(null)
  }else x=clamp(x+shift,1.32,7.10)
 }
+
 function drive(dt){
  if(arrival>0){
   if(keys.gas||keys.reverse)arrival=0;
   else{arrival=Math.max(0,arrival-dt);time+=dt;return}
  }
  time+=dt;
+ if(state===3){v=0;return}
  const halt=rate=>Math.sign(v)*Math.max(0,Math.abs(v)-rate*dt);
  const reverse=keys.reverse&&!keys.gas&&!keys.brake;
  if(keys.brake||(keys.gas&&keys.reverse))v=halt(10);
  else if(reverse)v=v>0?halt(9):Math.max(-4.15,v-2.6*dt);
  else if(v<0)v=halt(8);
  else if(keys.gas)v=Math.min(29,v+dt*(5-.105*v));
- else v=halt(1.4+.04*v);
+ else v=halt(regen?1.65+.05*v:.45+.02*v);
  backing=v<0||!!(reverse&&v===0);
  // Front inspection is available only at rest. Never drive looking into the windshield.
  if(mode===3&&(backing||v>0))mode=0;
+
+ if(t>L-42&&sides(edge,nextEdge())!==0)
+  v=Math.min(v,8+Math.max(0,L-R-t)*.56);
  steer(dt);
- // Ease into the speed of slower traffic before reaching its bumper.
- for(const a of cars)if(v>a.v&&a.v>0&&a.d>0&&Math.abs(x-a.l)<(a.bike?1.27:1.93)){
-  const gap=Math.max(0,a.d-4.9);
-  if(v>a.v+Math.sqrt(10*gap))v=Math.max(a.v,v-7*dt)
- }
- let dz=v*dt;
- for(let a of cars){
- // Traffic leaves room behind the taxi while it backs into a pickup.
- if(a.l>0&&a.d<=0&&Math.abs(a.l-x)<1.95)a.d=Math.min(a.d+a.v*dt,-5+Math.min(0,dz));
- else a.d+=a.v*dt;
- if(dz>0&&a.l>0&&Math.abs(a.l-x)<(a.bike?1.27:1.93)&&a.d>0&&a.d-dz<4.75){dz=Math.min(dz,Math.max(0,a.d-4.75));v=Math.min(v,a.v)}
- }
- z+=dz;
- for(let a of cars){a.d-=dz;if(a.d< -38)a.d+=210;if(a.d>172)a.d-=210;a.p.position.set(a.l,0,-a.d);a.p.visible=a.d<105&&a.d> -34&&!(a.l>0&&Math.abs(a.l-x)<1.95&&a.d<0&&a.d> (backing||mode!==0?-4.95:-10))}
+ traffic(dt);
+ const dz=v*dt;
+ z+=dz;advance(dz);
  for(let w of wheels)w.rotation.x-=dz/.396;
- if(state&&z-target>loopLength/2){target+=loopLength;start=z}
- if(state&&target-z>loopLength){target-=loopLength;start=z}
- if(state&&Math.abs(target-z)<=9.5&&x>=5&&Math.abs(v)<.35&&!keys.reverse){
- swipe=null;chooseLane(null);dir=0;v=0;const j=jobs[n];arrivedSite=sites[routes[n][state-1]];arrival=3.8;
- if(state===1){
-  state=2;start=z;target+=j[3];message('Đã đón khách · '+j[0])
- }else{
-  total+=j[2];state=0;
-  n=[1,3,0,4,2][n];
-  message(j[1]+'  ·  +'+money(j[2]))
- }}
+ updateEnergy(dt,dz);
+ if(state===2)tripMetres+=Math.max(0,dz);
+ if(goal&&Math.abs(distance())<=9.5&&x>=5&&Math.abs(v)<.35&&!keys.reverse){
+  swipe=null;chooseLane(null);dir=v=0;arrivedSite=goal;arrival=3.4;
+  if(state===1){
+   state=2;tripMetres=0;message('Đã đón khách · '+goal.short);say('drop')
+  }else{
+   state=3;message('Đã đến '+goal.short);say('done')
+  }
+  gpsCue='';reroute();updateTurns();refreshTrip()
+ }
  const damp=1-Math.exp(-5*dt);
- camDir+=(dir-camDir)*damp;camSpeed+=(v-camSpeed)*damp;
+ camDir+=(dir-camDir)*damp;camSpeed+=(v-camSpeed)*damp
 }
 let camDir=0,camSpeed=0;
 const look=V();
 function render(){
- ui();
+ environment();ui();
  scenery();person.visible=state===1;
  marker.position.y=3.4+.17*Math.sin(time*3);
  car.position.x=x;car.rotation.y=(backing?1:-1)*dir*.115;car.visible=backing||mode!==1;
@@ -373,12 +348,16 @@ function render(){
   cam.position.set(x,portrait?10:8.9,portrait?12:10.8);
   look.set(x,0,portrait?2.35:2.0)
  }
- else if(mode===1){cabin.position.set(x-.31,1.34,0);cam.position.copy(cabin.position);look.set(x-.31,1.17,-6)}
+ else if(mode===1){
+  wheel.position.x=portrait?-.143:-.08;wheel.scale.setScalar(portrait?.84:1);
+  const scale=portrait?Math.min(1,ratio*1.68):1;
+  dashMount.scale.setScalar(scale);dashMount.position.x=portrait?Math.min(.318,.36*ratio):.318;
+  cabin.position.set(x-.31,1.34,0);cam.position.copy(cabin.position);look.set(x-.31,1.17,-6)}
  else if(mode===2){cam.position.set(x-1,portrait?7.3:6,portrait?11.3:9.5);look.set(x-.8,.45,-4.4)}
  else if(mode===3){cam.position.set(x+(portrait?5.6:4.3),2.05,portrait?-8.3:-5.2);look.set(x,1,0)}
- else{let f=clamp(1-Math.abs(z)/32,0,1);cam.position.set(x-(portrait?1.5:2.65)*f-camDir*.23,2.65+camSpeed*.019,portrait?8.9:7.35);look.set(x-.45,1.04,-3.9+f*3)}
+ else{let f=0;cam.position.set(x-(portrait?1.5:2.65)*f-camDir*.23,2.65+camSpeed*.019,portrait?8.9:7.35);look.set(x-.45,1.04,-3.9+f*3)}
  if(arrival>0&&arrivedSite){
-  const p=arrivedSite.root.position,tall=arrivedSite.k===5;
+  const pointInView=relative(arrivedSite.root.position,driver()),p={x:pointInView.x,z:-pointInView.d},tall=arrivedSite.k===5;
   cam.position.set(x-3.4,3.35,tall?23:10);
   const dx=p.x-cam.position.x,dz=p.z-cam.position.z,h=Math.hypot(dx,dz);
   const high=Math.atan2((tall?80:19)-3.35,h),low=-.18;
@@ -388,7 +367,7 @@ function render(){
  }
  syncLights();cam.lookAt(look);mirror.position.copy(cam.position);mirror.projectionMatrix.copy(cam.projectionMatrix);mirror.layers.mask=smooth?1:3;mirror.position.y*=-1;look.y*=-1;mirror.lookAt(look);
  road.visible=false;rain.visible=false;cabin.visible=false;renderer.setRenderTarget(rt);renderer.render(scene,mirror);
- road.visible=true;rain.visible=true;cabin.visible=mode===1&&!backing&&!arrival;renderer.setRenderTarget(null);wet.uniforms.offset.value=z%64000;wet.uniforms.cx.value=x;renderer.render(scene,cam)
+ road.visible=true;rain.visible=rainfall;cabin.visible=mode===1&&!backing&&!arrival;renderer.setRenderTarget(null);wet.uniforms.offset.value=z%64000;wet.uniforms.cx.value=x;renderer.render(scene,cam);dashPosition()
 }
 let prevWidth=0,prevHeight=0,prevQuality,resizeDue=0,downscale=1,slow=0;
 function size(){
@@ -414,7 +393,10 @@ $('quality').onclick=()=>{
 };
 $('view').onclick=()=>{arrival=0;if(backing){message('Nhả nút Lùi để đổi góc nhìn');return}
  mode=(mode+1)%(v===0?4:3);message(cameraNames[mode])};
-function pauseGame(){paused=!paused;last=0;resetInput();if(paused)$('menu').showModal();else $('menu').close()}
+
+function pauseGame(){
+ paused=!paused;last=0;resetInput();if(paused){silence();settings();$('menu').showModal()}else $('menu').close();
+}
 $('menu').oncancel=e=>{e.preventDefault();pauseGame()};
 $('pause').onclick=$('resume').onclick=pauseGame;$('reset').onclick=()=>location.reload();
 function syncFull(){
@@ -449,22 +431,25 @@ for(let id of ['left','right','gas','brake','reverse']){
  b.oncontextmenu=e=>e.preventDefault()
 }
 let map={r:'reverse',w:'gas',s:'brake',a:'left',d:'right',arrowup:'gas',arrowdown:'brake',arrowleft:'left',arrowright:'right'};
-onkeydown=e=>{let k=e.key.toLowerCase();if(map[k]){e.preventDefault();keys[map[k]]=true}if(!e.repeat){if($('chart').open){if(k==='m'||k==='p')closeMap();return}if(k==='m'&&!paused)openMap();if(k==='p')pauseGame();if(!paused&&k==='f')toggleFull();if(!paused&&k==='c')$('view').click();if(!paused&&k==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();tryFull();$('take').click()}}};
+
 onkeyup=e=>keys[map[e.key.toLowerCase()]]=false;onblur=resetInput;
-document.addEventListener('visibilitychange',()=>{last=0;resetInput();slow=0});
+document.addEventListener('visibilitychange',()=>{last=0;resetInput();slow=0;silence()});
 function loop(ms){
- if(resizeDue&&ms>=resizeDue){resizeDue=0;size();if(paused)render()}
+ if(resizeDue&&ms>=resizeDue){resizeDue=0;size();if(paused||panelOpen)render()}
  const delta=last?Math.max(0,ms-last):0;last=ms;
+ pollGamepad();
  if(!paused&&!document.hidden){
-  // Drop long gaps after system UI opens. Limit physics to short, stable steps.
-  let dt=Math.min(.05,delta/1000);
-  do{const step=Math.min(1/90,dt);drive(step);dt-=step}while(dt>1e-7);
-  if(smooth&&downscale===1&&delta>0&&time>1){
-   slow=Math.max(0,slow+(delta>35?1:-.65));
-   if(slow>=36){downscale=.8;size()}
-  }
-  render()
+  if(!state)offerClock(delta);
+  if(!panelOpen){
+   let dt=Math.min(.075,delta/1000);
+   do{const step=Math.min(1/90,dt);drive(step);dt-=step}while(dt>1e-7);
+   if(smooth&&downscale===1&&delta>0&&time>1){
+    slow=Math.max(0,slow+(delta>35?1:-.65));
+    if(slow>=36){downscale=.8;size()}
+   }
+   render()
+  }else if(ms-lastTablet>350){lastTablet=ms;tabletLive()}
  }
+ mixSound();
  requestAnimationFrame(loop)
 }
-requestAnimationFrame(loop)

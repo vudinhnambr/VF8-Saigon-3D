@@ -1,68 +1,72 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>VF 8 • Sài Gòn đêm</title>
-<style>
-*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}body{margin:0;overflow:hidden;background:#091529;color:#fff;font:14px Arial}body>canvas{width:100%;height:100%;position:fixed;inset:0;z-index:-1}button,aside,section,footer,dialog{border:1px solid #bcdcff42;border-radius:16px;color:white;background:#071324de;box-shadow:0 5px 22px #02050c42;}button{font:bold 15px Arial;cursor:pointer;padding:12px}button:active,.held{background:#16a499!important}aside,section,footer,nav,article{position:fixed}aside{left:16px;top:16px;padding:16px;width:min(288px,54vw)}small{font:bold 10px Arial;letter-spacing:1.6px;color:#5ff9dc}h2{font-size:19px;margin:9px 0 5px}p{line-height:1.55;color:#c4d4e8;margin:5px 0 10px}#take,#resume{width:100%;color:#012827;background:#45f2c8;border:none;border-radius:10px}section{right:16px;top:16px;padding:12px;text-align:right}b{display:block;margin-top:5px;font-size:18px}nav{right:16px;top:98px;display:flex;gap:6px}nav button{padding:10px 12px}footer{bottom:18px;left:50%;transform:translateX(-50%);text-align:center;padding:10px 22px;white-space:nowrap}strong{font-size:29px}article{display:flex;gap:9px;bottom:20px;align-items:end}article button{width:clamp(50px,8vw,86px);height:clamp(58px,12vh,88px);font-size:30px;background:#101f34b8}#gas,#brake{font-size:13px;background:#008e7ec9;border-color:#74ffdb99}#gas{height:clamp(80px,17vh,124px)}#brake{background:#84334cbb;border-color:#fc9ba9aa}#toast{position:fixed;top:31%;left:50%;transform:translateX(-50%);border-radius:30px;background:#071325ee;padding:10px 16px;white-space:nowrap;color:#6fffdc}dialog{max-width:min(365px,92vw);padding:24px}dialog::backdrop{background:#020a19aa}dialog button{margin-top:8px;width:100%}#bar{transform-origin:left;height:4px;background:#47efcf;border-radius:5px}
-@media(max-width:640px),(max-height:490px){aside{top:8px;left:8px;width:min(54vw,228px);padding:10px}section{top:8px;right:8px;padding:9px}nav{top:76px;right:8px}nav button{font-size:12px;padding:9px}h2,b{font-size:15px}small{font-size:8px;letter-spacing:1px}p{font-size:12px;margin:4px 0 6px}button{padding:9px}footer{padding:7px 10px;font-size:10px;bottom:20px}strong{font-size:21px}article{gap:5px}#toast{font-size:12px;top:36%}}
-
-#reverse{background:#895619e3;border-color:#ffcf70;color:#fff0c7;font-size:14px}
-#reverse.held,body.back #reverse{background:#ffbf56!important;color:#17100a}
-#gear{color:#66ffdd;font-size:.82em;margin-right:6px}
-body.back #gear,body.back footer small{color:#ffc570}
-
-#expand{display:grid;place-items:center;min-width:40px;min-height:40px}
-#expand svg{width:20px;height:20px}
-nav,section{right:max(12px,env(safe-area-inset-right))}
-aside{left:max(12px,env(safe-area-inset-left))}
-article,footer{bottom:max(16px,env(safe-area-inset-bottom))}
-#steer{left:max(3%,env(safe-area-inset-left))}
-#pedals{right:max(3%,env(safe-area-inset-right))}
-#toast{z-index:3;max-width:94vw;text-align:center;white-space:normal}
-@media(max-width:540px){
- aside{width:calc(100vw - 176px);min-width:149px;left:6px}
- nav,section{right:6px}nav{gap:4px}nav button{padding:7px}
- #expand{min-width:36px;min-height:36px}
- article{gap:5px}article button{width:clamp(45px,14vw,65px);padding:4px}
- footer{bottom:calc(max(16px,env(safe-area-inset-bottom)) + clamp(80px,17vh,124px) + 8px);padding:6px 13px}
- footer small,footer br{display:none}body.back footer small,body.back footer br{display:inline}
-}
-@media(max-width:336px){nav button{padding:5px}aside{min-width:144px}nav{gap:2px}}
-@media(max-height:450px){dialog{padding:12px}dialog h2{margin:3px 0}dialog p{margin:4px 0}dialog button{margin-top:4px;padding:9px}}
-footer{font-variant-numeric:tabular-nums;min-width:112px}
-#speed{display:inline-block;min-width:1.15em}
-dialog{max-height:95dvh;overflow:auto;touch-action:pan-y}
-@media(max-height:450px){dialog{max-width:93vw;width:495px}dialog button{width:49%;margin-right:.5%;font-size:13px}}
-#mapOpen{position:fixed;left:max(12px,env(safe-area-inset-left));top:189px;padding:0;overflow:hidden;width:153px;background:#0c1a2a;border-color:#7dcbe770}
-#mini{display:block;width:100%;height:auto}
-#mapLabel{display:block;font:bold 12px Arial;padding:4px 0 6px;background:#0c1a2a;color:#60ffdb}
-#chart{width:min(720px,96vw);max-width:96vw;padding:16px;max-height:96dvh;overflow:auto}
-#chart h2{margin:0 0 6px;font-size:18px}
-#chart small{letter-spacing:1px;font-size:10px}
-#chart button{width:100%;padding:10px 6px;font-size:13px;margin:4px 0 0}
-#bigmap{width:100%;display:block;border-radius:10px;margin:9px 0}
-#closeMap{background:#4ff5cc;color:#05252b}
-#chart p{font-size:12px;margin:5px 0}
-#chart *{touch-action:pan-y}
-#toast{top:17%;width:max-content;max-width:55vw;pointer-events:none}
-body.arrive aside,body.arrive #mapOpen,body.arrive nav,body.arrive section{opacity:0;pointer-events:none}
-body.arrive #toast{top:4%;max-width:94vw}
-@media(orientation:landscape){body.arrive #toast{left:3%;transform:none;max-width:40vw}}
-body.arrive article,body.arrive footer{opacity:.48}
-@media(min-width:601px){.atlas{display:grid;grid-template-columns:1.36fr 1fr;gap:14px;align-items:center}}
-@media(max-width:640px),(max-height:570px){#mapOpen{top:145px;width:117px;left:8px}#mapLabel{font-size:11px;padding:3px}body.riding #mapOpen{top:108px}}
-@media(max-height:360px){#mapOpen{top:139px;width:95px}body.riding #mapOpen{top:99px}#chart{padding:10px}#chart button{padding:7px}#chart h2{font-size:15px}}
-@media(max-width:540px){#mapOpen,body.riding #mapOpen{top:125px;left:auto;right:8px;width:104px}#toast{top:28%;max-width:90vw}}
-@media(min-width:641px) and (min-height:491px){#mapOpen{top:192px;left:16px}body.riding #mapOpen{top:140px}}
-#laneHint{position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);pointer-events:none;color:#adfff0;background:#081727cc;border:1px solid #b4fff033;padding:4px 9px;border-radius:15px;font:bold 12px Arial;white-space:nowrap}
-#steer .turn{background:#074f52e0;color:#74ffdb;border-color:#74ffdb;box-shadow:inset 0 0 12px #36e3c645}
-body.arrive #laneHint{display:none}
-@media(max-height:315px){#laneHint{display:none}}
-</style>
-<aside><small id="label"></small><h2 id="place"></h2><p id="info"></p><button id="take">Nhận cuốc</button><div id="bar"></div></aside>
-<button id="mapOpen" title="Bản đồ và chọn chuyến" aria-label="Mở bản đồ"><canvas id="mini" width="282" height="158"></canvas><span id="mapLabel">Bản đồ</span></button>
-<dialog id="chart"><div class="atlas"><div><small>SÀI GÒN  /  TUYẾN MÔ PHỎNG</small><canvas id="bigmap" width="820" height="475"></canvas><p>▲ Xe của bạn　 <span style="color:#45ffdb">● Đang đi</span>　 <span style="color:#ffc35d">● Điểm trả</span></p></div><div><h2 id="tripName"></h2><p id="mapHint"></p><div id="choices"></div><button id="closeMap">Trở lại xe</button></div></div></dialog>
-<section><small>DOANH THU</small><b id="cash">0 ₫</b></section>
-<nav><button id="view">Góc nhìn</button><button id="expand" aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path id="corners" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button><button id="pause" aria-label="Tạm dừng">Ⅱ</button></nav>
-<article id="steer"><span id="laneHint">⇆  Vuốt đổi làn</span><button id="left">‹</button><button id="right">›</button></article>
-<article id="pedals"><button id="reverse">Lùi</button><button id="brake">Phanh</button><button id="gas">Ga</button></article>
-<footer><small id="model">VINFAST VF 8</small><br><bdi id="gear">D</bdi><strong id="speed">0</strong> km/h</footer><div id="toast" hidden></div>
-<dialog id="menu"><small>SÀI GÒN • CA ĐÊM</small><h2>VinFast VF 8</h2><p>Giữ Ga và vuốt ngang trên đường để đổi làn. Dùng nút ‹ › để chỉnh vị trí xe. Giữ Lùi hoặc phím R để lùi. Thả Lùi để dừng. Dừng trong vùng xanh bên phải để đón hoặc trả khách.</p><p>Phím mũi tên hoặc WASD để lái. M mở bản đồ, C đổi góc nhìn, F bật hoặc tắt toàn màn hình, P tạm dừng, Enter nhận cuốc.</p><button id="resume">Tiếp tục</button><button id="full">Toàn màn hình</button><button id="quality">Đồ họa · Mượt</button><button id="reset">Bắt đầu lại</button></dialog>
-<script src="three.js"></script><script src="vf8.js?v=city1"></script><script src="map.js?v=city1"></script><script src="game.js?v=swipe1"></script></html>
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07111e"><title>VF 8 • Sài Gòn Taxi</title>
+<link rel="stylesheet" href="ui.css?v=drive2"></head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
+ <symbol id="logo" viewBox="0 0 40 24"><path d="M1 3 11 6 20 20 29 6 39 3 31 9 20 23 9 9Z" fill="currentColor" stroke="none"/><path d="M6 2 14 4 20 13 26 4 34 2 27 6 20 17 13 6Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="beam" viewBox="0 0 24 24"><path d="M11 6Q23 6 22 12T11 18Q8 12 11 6M2 7h5M2 11h5M2 15h5M2 19h5"/></symbol>
+ <symbol id="wipe" viewBox="0 0 24 24"><path d="M2 7Q12 1 22 7L18 18Q12 15 6 18ZM11 21l6-12M9 11l-2 3M12 9l-2 3"/></symbol>
+ <symbol id="bolt" viewBox="0 0 24 24"><path d="M6 4a10 10 0 1 1-3 12M2 5l4-1v5M14 5l-6 8h5l-2 6 6-9h-5z"/></symbol>
+ <symbol id="nav" viewBox="0 0 24 24"><path d="M12 2 3 21l9-4 9 4z"/></symbol>
+ <symbol id="cam" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="tabletIcon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 4v16M5 9h1m-1 3h1m6 3 3-6 2 3 2-1"/></symbol>
+ <symbol id="hornIcon" viewBox="0 0 24 24"><path d="M3 9h5l6-5v16l-6-5H3ZM17 9q3 3 0 6m3-9q5 6 0 12"/></symbol>
+ <symbol id="bike" viewBox="0 0 24 24"><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/><path d="M2 10h7l2 5h3l3-8h-3M18 10l1 6"/></symbol>
+ <symbol id="expandIcon" viewBox="0 0 24 24"><path id="corners" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+ <symbol id="rainIcon" viewBox="0 0 24 24"><path d="M6 14a4 4 0 0 1 0-8 6 6 0 0 1 11 1 4 4 0 0 1 1 8M9 13l-2 6m7-6-2 6m6-2-1 3"/></symbol>
+</defs></svg>
+<div id="windshield"><i></i></div>
+<main id="driveUI">
+ <aside><button id="mapOpen" aria-label="Chọn tuyến đường"><canvas id="mini" width="384" height="202"></canvas></button>
+ <div id="label"></div><strong id="place"></strong><div id="info"></div><button id="offerOpen"></button></aside>
+ <section id="junction"><div id="signal"><i></i><b></b></div><div id="guide"></div></section>
+ <nav><div id="earn"><small>DOANH THU</small><b id="cash">0 ₫</b></div>
+ <div><button id="screen" title="Màn hình VF 8 (T)"><svg><use href="#tabletIcon"/></svg></button><button id="view" title="Góc nhìn (C)"><svg><use href="#cam"/></svg></button><button id="expand" title="Toàn màn hình"><svg><use href="#expandIcon"/></svg></button><button id="pause" title="Tạm dừng">Ⅱ</button></div></nav>
+ <button id="dashHit" aria-label="Mở màn hình trung tâm"></button>
+ <div id="turns"><button id="turnL" title="Rẽ trái (Q)">↰</button><button id="forward" title="Đi thẳng (E)">↑</button><button id="turnR" title="Rẽ phải (X)">↱</button></div>
+ <article id="steer"><span id="laneHint">⇆ Vuốt đổi làn</span>
+ <button id="left" aria-label="Lái trái">‹</button>
+ <button id="rim" aria-label="Xoay vô lăng"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#06101c99" stroke="#516577" stroke-width="10"/><path d="M39 7q11-3 22 0" stroke="#00D2B8" stroke-width="6"/><path d="M8 43H92L63 58 56 92H44L37 58Z" fill="#27384a" stroke="#718495"/><circle cx="50" cy="50" r="17" fill="#0b1826"/><use href="#logo" x="36" y="40" width="28" height="18"/></svg></button>
+ <button id="right" aria-label="Lái phải">›</button></article>
+ <article id="pedals"><button id="horn" title="Còi (H)"><svg><use href="#hornIcon"/></svg></button><button id="reverse">Lùi</button><button id="brake">Phanh</button><button id="gas">Ga</button></article>
+ <footer><div id="alerts"><svg id="leftLed" viewBox="0 0 24 24"><path fill="currentColor" d="M2 12l10-8v5h10v6H12v5z"/></svg><svg id="lightLed"><use href="#beam"/></svg><svg id="blind"><use href="#bike"/></svg><svg id="rightLed" viewBox="0 0 24 24"><path fill="currentColor" d="M22 12L12 4v5H2v6h10v5z"/></svg></div>
+ <div><b id="gear">P</b> <strong id="speed">0</strong> <small>km/h</small></div>
+ <div id="gauge"><i></i></div><div class="spread"><small>CHARGE</small><small>POWER</small></div></footer>
+ <button id="finishQuick" class="primary" hidden>Hoàn thành chuyến đi</button>
+</main>
+<div id="shade"></div>
+<div id="tablet">
+ <section id="vehicle">
+  <header><svg><use href="#logo"/></svg><b>VF 8</b><small>PLUS</small></header>
+  <div id="carStage"><canvas id="model" width="680" height="342"></canvas></div>
+  <div id="gears"><b>P</b><b>R</b><b>N</b><b>D</b></div>
+  <div id="battery"><div class="spread"><b id="percent"></b><span id="range"></span></div><div id="batteryRail"><i></i></div></div>
+  <div id="quick"><button id="head"><svg><use href="#beam"/></svg>Đèn pha</button><button id="wiper"><svg><use href="#wipe"/></svg>Gạt mưa</button><button id="regen"><svg><use href="#bolt"/></svg>Tái sinh</button></div>
+  <div id="controls"><button id="day"><svg><use href="#sun"/></svg><span></span></button><button id="weather"><svg><use href="#rainIcon"/></svg><span></span></button></div>
+ </section>
+ <section id="driverApp">
+  <canvas id="chartMap" width="1300" height="1125"></canvas>
+  <header><button id="routesBtn"><i></i>Sài Gòn <span>⌄</span></button><span id="clock"></span><button id="driveNow">Lái xe ↗︎</button></header>
+  <div id="compass">B<svg><use href="#nav"/></svg></div>
+  <div id="tripCard">
+   <div class="spread"><small id="tripStatus"></small><b id="seconds"></b><span id="stars" hidden>★★★★★</span></div>
+   <div id="tripData">
+    <div id="itinerary"><b id="pickup"></b><b id="dropoff"></b></div>
+    <div id="cost"><b id="fare"></b><span id="length"></span></div>
+   </div>
+   <div id="countdown"><i></i></div>
+   <div id="actions"><button id="decline">Từ chối</button><button id="take" class="primary">Nhận cuốc</button><button id="finish" class="primary" hidden>Hoàn thành chuyến đi</button><button id="continueTrip" class="primary" hidden>Tiếp tục lái xe</button></div>
+  </div>
+ </section>
+</div>
+<div id="toast" hidden role="status"></div><div id="reward" hidden></div>
+<dialog id="chart"><div class="atlas"><div><small>BẢN ĐỒ  /  SÀI GÒN</small><canvas id="bigmap" width="720" height="675"></canvas></div><div><h2 id="tripName"></h2><p id="mapHint"></p><div id="choices"></div><button class="primary" id="closeMap">Trở lại</button></div></div></dialog>
+<dialog id="menu"><small>VF 8　 /　 CÀI ĐẶT</small><h2>Tạm dừng</h2>
+<p>Giữ Ga, vuốt ngang để đổi làn hoặc xoay vô lăng. Chọn ↰ ↑ ↱ trước vạch dừng để đổi hướng. Nếu không chọn, xe đi theo GPS. Dừng sát lề phải tại vùng xanh.</p>
+<div class="grid"><button id="audio"></button><button id="voice"></button><button id="quality"></button><button id="cycle"></button><button id="full">Toàn màn hình</button><button id="reset">Bắt đầu lại</button></div>
+<p id="stats"></p><p>WASD lái · Q/E/X chọn hướng · R lùi · H còi · T màn hình · M bản đồ · C camera · P dừng · F toàn màn hình</p>
+<button id="resume" class="primary">Tiếp tục</button></dialog>
+<script src="three.js"></script><script src="vf8.js?v=drive2"></script><script src="map.js?v=drive2"></script><script src="game.js?v=drive2"></script><script src="voice.js?v=drive2"></script><script src="systems.js?v=drive2"></script><script src="ui.js?v=drive2"></script>
+</body></html>

@@ -1,153 +1,93 @@
-// A compact loop for the game. East is +X, south is +Z. Units along the road are metres.
-const loopLength=2592,mod=(a,n)=>(a%n+n)%n;
-const control=[[194,390],[292,392],[374,358],[404,265],[466,264],[516,359],[587,333],[656,239],[760,186],[833,121],[808,50],[601,40],[431,81],[232,88],[67,226],[18,386],[50,453],[120,434]];
-const curve=new T.CatmullRomCurve3(control.map(([x,y])=>V(x,0,y)),true);
-curve.arcLengthDivisions=2048;
-const unit=loopLength/curve.getLength(),points=[];
-for(let i=0;i<loopLength;i++){
- let p=curve.getPointAt(i/loopLength);
- points.push({x:p.x*unit,z:p.z*unit})
+// 4 x 4 junctions, metres. Directed edges keep every pickup on the right.
+const L=192, R=16, U=[1,0,-1,0], W=[0,1,0,-1];
+const nodes=Array.from({length:16},(_,i)=>({x:i%4*L,z:Math.floor(i/4)*L,id:i,edges:[]}));
+const edges=[];
+for(const a of nodes)for(let d=0;d<4;d++){
+ const b=nodes.find(o=>o.x===a.x+U[d]*L&&o.z===a.z+W[d]*L);
+ if(b){let e={a,b,d,theta:(1+d)*pi/2};a.edges.push(e);edges.push(e)}
 }
-for(let i=0;i<loopLength;i++){
- const a=points[mod(i-1,loopLength)],b=points[(i+1)%loopLength],p=points[i];
- p.u=(b.x-a.x)/2;p.w=(b.z-a.z)/2
-}
-function at(m,lane=0){
- m=mod(m,loopLength);
- let i=Math.floor(m),a=points[i],b=points[(i+1)%loopLength],t=m-i;
- const u=a.u+(b.u-a.u)*t,w=a.w+(b.w-a.w)*t;
- return {x:a.x+(b.x-a.x)*t-lane*w,z:a.z+(b.z-a.z)*t+lane*u,u,w}
-}
+const edgeAt=(id,d)=>nodes[id].edges.find(e=>e.d===d);
+const point=(e,t,x=0)=>({x:e.a.x+t*U[e.d]-x*W[e.d],z:e.a.z+t*W[e.d]+x*U[e.d]});
+const sides=(e,f)=>((f.d-e.d+5)%4)-1;
+const options=e=>e.b.edges.filter(f=>f.b!==e.a);
 const sites=[
- ['Chợ Bến Thành','Bến Thành',0,'Tháp đồng hồ',0xffbf58],
- ['Phố đi bộ Nguyễn Huệ','Nguyễn Huệ',2,'Quảng trường',0x40fbd1],
- ['Nhà hát Thành phố','Nhà hát',3,'Sảnh chính',0xffcb84],
- ['Bến Bạch Đằng','Bạch Đằng',5,'Bến tàu',0x51caff],
- ['Phố Bùi Viện','Bùi Viện',16,'Cổng phố',0xff57a9],
- ['Landmark 81','Landmark 81',9,'Sảnh tháp',0x82cfff]
-].map(([name,short,id,gate,color],k)=>{
- const [x,y]=control[id];let best=Infinity,m=0;
- points.forEach((p,i)=>{let d=Math.hypot(p.x/unit-x,p.z/unit-y);if(d<best){m=i;best=d}});
- return {name,short,gate,color,m,k}
-});
-const diff=(m,ref)=>mod(m-ref+loopLength/2,loopLength)-loopLength/2;
-// Place a point on the same centreline as the navigation display, in the driver's frame.
-let driverPose,driverAngle;
-function placeOnStreet(obj,m,lane=0,heading=0){
- const p=at(m,lane),a=driverPose;
- const dx=p.x-a.x,dz=p.z-a.z;
- obj.position.x=-a.w*dx+a.u*dz;
- obj.position.z=-a.u*dx-a.w*dz;
- obj.rotation.y=driverAngle+Math.atan2(-p.u,-p.w)+heading
-}
-function streetFrame(m){
- driverPose=at(m);driverAngle=Math.atan2(driverPose.u,-driverPose.w)
-}
-function bendBlock(b,metres){
- // Bake each recycled section only when it wraps to the next street.
- const origin=at(metres);
- for(const o of b.children){
-  if(o.isSprite){
-   const p=at(metres+8,Math.sign(o.position.x)*6.5);
-   o.position.x=p.x-origin.x;o.position.z=p.z-origin.z
-  }else if(o.isMesh){
-   const attr=o.geometry.attributes.position;
-   if(!o.userData.original)o.userData.original=attr.array.slice();
-   const src=o.userData.original;
-   for(let i=0;i<src.length;i+=3){
-    const p=at(metres-src[i+2],src[i]);
-    attr.array[i]=p.x-origin.x;attr.array[i+2]=p.z-origin.z
-   }
-   attr.needsUpdate=true;o.geometry.computeBoundingSphere()
-  }
- }
-}
-function alignBlock(b,i,m){
- const rel=mod(i*24-m+48,216)-48,base=Math.round(m+rel);
- if(b.userData.base!==base){
-  b.userData.base=base;bendBlock(b,base);
-  const hide=sites.some(s=>{let d=diff(base+12,s.m);return d>-(s.k===5?113:58)&&d<76});
-  for(const o of b.children)if(o.userData.shopSide)o.visible=!hide
- }
- placeOnStreet(b,base);b.rotation.y=driverAngle;
- b.visible=rel<154;
-}
+ ['Chợ Bến Thành','Bến Thành',8,0,0xffbf58],
+ ['Phố đi bộ Nguyễn Huệ','Nguyễn Huệ',9,3,0x40fbd1],
+ ['Nhà hát Thành phố','Nhà hát',5,0,0xffcb84],
+ ['Bến Bạch Đằng','Bạch Đằng',6,1,0x51caff],
+ ['Phố Bùi Viện','Bùi Viện',12,0,0xff57a9],
+ ['Landmark 81','Landmark 81',6,0,0x82cfff]
+].map(([name,short,id,d,color],k)=>({name,short,k,color,e:edgeAt(id,d),t:106}));
 const routes=[[0,1,48000],[2,3,56000],[4,5,89000],[3,5,72000],[5,4,96000]];
-const routeLength=([from,to])=>mod(sites[to].m-sites[from].m,loopLength);
-const jobs=routes.map(([a,b,fare])=>[sites[a].name,sites[b].name,fare,routeLength([a,b])]);
-function upcoming(k,m){
- const d=diff(sites[k].m,m);
- return m+(d< -42?d+loopLength:d)
-}
-function drawChart(canvas,big=false){
- const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
- const [a,b]=routes[n],to=state===2?b:a;
- const point=at(z,x);
- const scale=big?.79:.275;
- c.setTransform(1,0,0,1,0,0);c.fillStyle='#0c1a2a';c.fillRect(0,0,w,h);
- c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-426,-251);
- const path=(pts,color,l)=>{
-  c.strokeStyle=color;c.lineWidth=l;c.lineJoin='round';c.lineCap='round';c.beginPath();
-  for(const [x,y] of pts)c.lineTo(x,y);c.stroke()
- };
- for(let i=-20;i<32;i++){
-  path([[i*45,-400],[i*45+220,850]],'#203349',i%4?2:5);
-  path([[-300,i*37],[1180,i*37-124]],'#213649',i%3?2:5)
- }
- for(let [u,v] of [[270,292],[643,131],[736,425],[48,81],[841,2]]){
-  c.fillStyle='#103e40';c.beginPath();c.ellipse(u,v,75,37,-.4,0,pi*2);c.fill()
- }
- const river=[[998,-122],[917,0],[883,157],[818,238],[690,294],[627,380],[556,437],[592,500],[745,650]];
- path(river,'#1e5676',59);path(river,'#123d62',50);
- function segment(start,len,col,width){
-  let pts=[];
-  for(let i=0;i<len;i+=4){let p=at(start+i);pts.push([p.x/unit,p.z/unit])}
-  let p=at(start+len);pts.push([p.x/unit,p.z/unit]);path(pts,col,width)
- }
- segment(0,loopLength,'#081422',big?24:39);segment(0,loopLength,'#687f99',big?11:24);
- if(state!==2)segment(sites[a].m,routeLength(routes[n]),'#ffbd59',big?9:22);
- if(state)segment(Math.min(z,target),Math.abs(target-z),'#40f5d3',big?11:24);
- const tags=[[-15,56],[-11,55],[-12,-47],[52,67],[5,56],[-64,-51]];
- for(let s of sites){
-  let p=at(s.m),cx=p.x/unit,cy=p.z/unit;
-  let color=s.k===b?'#ffc35d':s.k===a&&state!==2?'#45ffdb':'#adc6df';
-  c.fillStyle=color;c.strokeStyle='#051522';c.lineWidth=big?5:7;
-  c.beginPath();c.arc(cx,cy,big?14:28,0,pi*2);c.fill();c.stroke();
-  if(big){
-   const [dx,dy]=tags[s.k];c.font='bold 25px Arial';c.textAlign='center';c.textBaseline='middle';
-   c.lineWidth=8;c.strokeText(s.short,cx+dx,cy+dy);c.fillText(s.short,cx+dx,cy+dy)
+function pathTo(e,goal,passed=false){
+ if(e===goal&&!passed)return [e];
+ const seen=new Set([e]),queue=[[e]];
+ for(let path of queue){
+  for(let next of options(path.at(-1))){
+   if(next===goal)return [...path,next];
+   if(!seen.has(next)){seen.add(next);queue.push([...path,next])}
   }
  }
- c.save();c.translate(point.x/unit,point.z/unit);c.rotate(Math.atan2(point.w,point.u));c.scale(big?1:2.7,big?1:2.7);
- c.fillStyle='white';c.strokeStyle='#006a82';c.lineWidth=5;c.beginPath();c.moveTo(24,0);c.lineTo(-14,-15);c.lineTo(-8,0);c.lineTo(-14,15);c.closePath();c.fill();c.stroke();c.restore()
+ throw Error('Disconnected city')
 }
-function navigation(){
- const [a,b]=routes[n],idx=state===2?b:a;
- if(prevUI.mapZ!==Math.floor(z)||prevUI.mapState!==state||prevUI.mapJob!==n){
-  drawChart($('mini'));dashMap.needsUpdate=true;prevUI.mapZ=Math.floor(z);prevUI.mapState=state;prevUI.mapJob=n;
-  write('mapLabel',state?sites[idx].short:'Bản đồ')
+const jobs=routes.map(([a,b,fare])=>{
+ const route=pathTo(sites[a].e,sites[b].e);
+ return [sites[a].name,sites[b].name,fare,(route.length-1)*L,route]
+});
+let edge=sites[0].e,t=25,plan=[edge],chosen=null,locked=null,tail=[],goal=null,violation=false;
+function reroute(){
+ goal=state===1||state===2?sites[routes[n][state-1]]:null;
+ plan=goal?pathTo(edge,goal.e,t>goal.t+38):[edge];
+}
+function nextEdge(){
+ const opts=options(edge);
+ return locked||chosen||plan[1]||opts.find(f=>f.d===edge.d)||opts[0]
+}
+function distance(){return goal?(plan.length-1)*L+goal.t-t:0}
+function selectTurn(turn){
+ if(locked||arrival||state===3||paused)return;
+ const e=options(edge).find(f=>sides(edge,f)===turn);
+ if(!e)return;
+ chosen=chosen===e?null:e;
+ blink=chosen?turn:0;
+ updateTurns();say(chosen?['left','straight','right'][turn+1]:'gps')
+}
+function signal(node,d){
+ const s=(time+node.id*4+(d%2)*12)%24;
+ return {phase:s<9?0:s<12?1:2,sec:Math.ceil((s<9?9:s<12?12:24)-s)}
+}
+function advance(dz){
+ const old=t;t+=dz;
+ if(old<L-18&&t>=L-18&&!violation){
+  violation=true;
+  if(signal(edge.b,edge.d).phase===2){
+   total-=10000;fines++;message('Vượt đèn đỏ   −10.000 ₫');say('red')
+  }
  }
+ if(t>=L-R&&!locked){locked=nextEdge();updateTurns()}
+ if(t>=L+R){
+  tail.push(edge);if(tail.length>6)tail.shift();
+  edge=locked;t-=L;locked=chosen=null;violation=false;blink=0;
+  reroute();gpsCue='';updateTurns()
+ }else if(t<L-R&&locked){locked=null;updateTurns()}
+ if(t<R&&tail.length){
+  locked=edge;edge=tail.pop();t+=L;chosen=locked;violation=true;reroute();updateTurns()
+ }else if(!tail.length&&t<0){t=0;v=0}
+ if(goal&&edge===goal.e&&((old<=144&&t>144)||(old>144&&t<=144)))reroute()
 }
-function openMap(){
- if(paused)return;
- pauseGame();$('menu').close();$('chart').showModal();
- drawChart($('bigmap'),true);
- const [a,b]=routes[n];
- $('tripName').textContent=sites[a].short+'  →  '+sites[b].short;
- $('mapHint').textContent=state?(state===1?'Đón tại ':'Trả tại ')+sites[state===1?a:b].gate+' · '+Math.round(Math.abs(target-z))+' m':'Chọn chuyến để bắt đầu gần điểm đón';
- $('choices').hidden=!!state;$('choices').replaceChildren();
- if(!state)routes.forEach(([from,to],i)=>{
-  const item=document.createElement('button');
-  item.textContent=sites[from].short+' → '+sites[to].short+'  ·  '+routeLength(routes[i])+' m';
-  item.onclick=()=>{n=i;z=sites[from].m-92;start=z;v=dir=camDir=camSpeed=0;backing=false;mode=0;x=6.25;arrival=0;closeMap();ui()};
-  $('choices').append(item)
- })
+function driver(){
+ if(!locked||locked.d===edge.d)return {...point(edge,t),theta:edge.theta};
+ const f=(t-L+R)/(2*R),a=point(edge,L-R),b=edge.b,c=point(locked,R);
+ return {x:(1-f)**2*a.x+2*f*(1-f)*b.x+f*f*c.x,z:(1-f)**2*a.z+2*f*(1-f)*b.z+f*f*c.z,
+ theta:edge.theta+sides(edge,locked)*Math.atan2(f,1-f)}
 }
-function closeMap(){$('chart').close();pauseGame()}
-$('mapOpen').onclick=openMap;$('closeMap').onclick=closeMap;
-$('chart').oncancel=e=>{e.preventDefault();closeMap()};
-
-// The six buildings sit on the right of their actual stopping zones.
+function place(o,e,m,lane=0,extra=0){
+ let p=point(e,m,lane);o.position.x=p.x;o.position.z=p.z;o.rotation.y=-e.theta+extra
+}
+function relative(p,origin){
+ const a=origin.theta,u=p.x-origin.x,w=p.z-origin.z;
+ return {x:u*Math.cos(a)+w*Math.sin(a),d:u*Math.sin(a)-w*Math.cos(a)}
+}
 function buildSite(s){
  const root=group(scene),k=s.k,accent=s.color,ivory=0xffdb9c,ink=0x132338,ice=0xe0fcff;
  const B=(color,x,y,z,w,h,d)=>box(root,color,x,y,z,w,h,d);
@@ -263,7 +203,7 @@ function buildSite(s){
   for(let f of [-1,1])B(0xb2f4dd,f*7.4,1.6,8,.16,3,.2);
   title('PHỐ ĐI BỘ NGUYỄN HUỆ',0,3.31,8,16,1.74,'#074943')
  }
- for(let i=0;i<5;i++){
+ for(let i=0;i<3;i++){
   palm(22+i*6,-8-i*3);
   palm(-21-i*4,-11-i*6)
  }
@@ -274,19 +214,70 @@ function buildSite(s){
  panel(post,sign(s.short.toUpperCase(),'#0a2134','#f7fdff',84),0,3.1,.071,4.81,.98);
  batch(post);s.post=post;
 }
-function scenery(){
- streetFrame(z);
- towers.position.set(driverPose.w*driverPose.x-driverPose.u*driverPose.z,0,driverPose.u*driverPose.x+driverPose.w*driverPose.z);
- towers.rotation.y=driverAngle;
- blocks.forEach((b,i)=>alignBlock(b,i,z));
- for(const s of sites){
-  const d=diff(s.m,z);
-  s.root.visible=d> -64&&d<185;
-  s.post.visible=d> -18&&d<123;
-  if(s.root.visible)placeOnStreet(s.root,s.m+17,26,-.87);
-  if(s.post.visible)placeOnStreet(s.post,s.m+7,10.98,-.42)
+const world=group(scene),streets=[],signals=[];
+function buildCity(){
+ // Share meshes between street sections. Leave a square open at each junction.
+ for(const b of blocks)scene.remove(b);
+ for(const e of edges.filter(e=>e.d<2)){
+  const s=sites.find(s=>s.e===e||s.e.a===e.b&&s.e.b===e.a);
+  const road=group(world);place(road,e,0);
+  for(let i=0;i<7;i++){
+   let tile=blocks[(e.a.id+e.d+i)%9].clone();
+   tile.position.z=-12-i*24;road.add(tile);
+   if(s&&i>=2&&i<=6)for(const o of tile.children)if(o.userData.shopSide===(s.e===e))o.visible=false
+  }
+  streets.push({road,e});
  }
- for(const a of cars)if(a.p.visible)placeOnStreet(a.p,z+a.d,a.l,a.v<0?pi:0);
- stop.visible=!!state&&Math.abs(target-z)<135;
- if(stop.visible)placeOnStreet(stop,target,6.61);
+ for(let s of sites){
+  buildSite(s);world.add(s.root,s.post);
+  place(s.root,s.e,s.t+17,29,-.87);place(s.post,s.e,s.t+7,10.98,-.42)
+ }
+ for(let node of nodes){
+  let stand=group(world,node.x,0,node.z),lights=[];
+  for(let out of node.edges){
+   const d=(out.d+2)%4,e=edgeAt(out.b.id,d),post=group(stand);
+   post.rotation.y=-e.theta;
+   box(post,0xe5eee6,4.1,.028,16,8,.018,.44);
+   for(let j=-7;j<=7;j++)box(post,0xaebac9,j,.026,12.9,.53,.016,1.8);
+   box(post,0x526781,9.15,3.4,10,.16,6.8,.16);
+   box(post,0x526781,6.5,6.65,10,5.45,.16,.16);
+   box(post,0x071220,4.7,5.97,10,2.55,1.05,.38);
+   let bulbs=[0,1,2].map(j=>mesh(post,new T.CircleGeometry(.315,12),0x234059,5.5-j*.8,5.97,10.22));
+   lights.push({d,bulbs})
+  }
+  signals.push({node,stand,lights})
+ }
+ world.add(stop);
+ for(let a of cars)world.add(a.p)
+}
+function scenery(){
+ const pos=driver(),angle=pos.theta,q=relative({x:0,z:0},pos);
+ world.rotation.y=angle;world.position.set(q.x,0,-q.d);
+ for(let {road,e} of streets){
+  const dx=pos.x-Math.max(e.a.x,Math.min(pos.x,e.b.x)),dz=pos.z-Math.max(e.a.z,Math.min(pos.z,e.b.z));
+  road.visible=dx*dx+dz*dz<175**2;
+  if(road.visible)road.children.forEach((o,i)=>{
+   const r=relative(point(e,24+24*i),pos);
+   o.visible=r.d> -53&&r.d<160&&Math.abs(r.x)<144
+  })
+ }
+ for(let s of sites){
+  let p=relative(s.root.position,pos);
+  s.root.visible=s.post.visible=p.d> -65&&Math.hypot(p.x,p.d)<190
+ }
+ for(let {node,stand,lights} of signals){
+  stand.visible=Math.hypot(node.x-pos.x,node.z-pos.z)<160;
+  if(stand.visible)for(let {d,bulbs} of lights){
+   let phase=signal(node,d).phase;
+   bulbs.forEach((o,i)=>o.material=basic(i===phase?[0x30ff98,0xffc644,0xff284a][i]:0x263547))
+  }
+ }
+ stop.visible=!!goal&&distance()<138;
+ if(stop.visible)place(stop,goal.e,goal.t,6.6);
+ for(const a of cars){
+  place(a.p,a.e,a.t,a.l);
+  const r=relative(a.p.position,pos);a.dx=r.x-x;a.d=r.d;
+  a.p.visible=r.d<125&&r.d> -30&&Math.abs(r.x)<108&&!(r.d<0&&r.d> -8&&Math.abs(a.dx)<1.95)
+ }
+ world.updateMatrixWorld();
 }
