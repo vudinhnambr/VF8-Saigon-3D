@@ -22,8 +22,8 @@ function saveProgress(){
  }catch{}
 }
 let audio=true,voice=true,ctx,engine,gain,noise,voiceNode,voiceId=0;
-const buffers={},skyNight=new T.Color(0x101b39),skyDay=new T.Color(0x91d2f5);
-const fogNight=new T.Color(0x253661),fogDay=new T.Color(0xc2dbea);
+const buffers={},skyNight=new T.Color(0x0b1530),skyDay=new T.Color(0x2d5885);
+const fogNight=new T.Color(0x16264a),fogDay=new T.Color(0x3a648a);
 const hemi=scene.children.find(o=>o.isHemisphereLight);
 const indicators=[-1,1].map(s=>box(car,0xffad32,s*.77,1.048,2.38,.28,.072,.06));
 function updateEnergy(dt,dz){
@@ -34,14 +34,14 @@ function updateEnergy(dt,dz){
 }
 function environment(){
  if(cycle){
-  daylight=clamp(.5-.78*Math.cos(time*pi/110),0,1);
+  daylight=clamp(.32-.52*Math.cos(time*pi/110),0,1);
   rainfall=Math.floor(time/72)%2===0
  }
  scene.background.copy(skyNight).lerp(skyDay,daylight);
  scene.fog.color.copy(fogNight).lerp(fogDay,daylight);
- scene.fog.density=.0078+(rainfall?.0016:0);
- hemi.intensity=1.55+daylight*1.8;
- solid.color.setRGB(1+.45*daylight,1+.47*daylight,1+.48*daylight);
+ scene.fog.density=.0052+(rainfall?.0014:0);
+ hemi.intensity=1.65+daylight*1.15;
+ solid.color.setRGB(1+.28*daylight,1+.27*daylight,1+.25*daylight);
  wet.uniforms.sky.value=daylight;wet.uniforms.beam.value=head?1:0;wet.uniforms.storm.value=+rainfall;
  const glassOn=!restTime&&!boarding&&mode===1&&!arrival&&!backing;
  $('windshield').classList.toggle('wet',glassOn&&rainfall&&!wiper);
