@@ -96,7 +96,7 @@ for(let s of [-1,1]){
    rod(door,black,[s*.907,1.154,-.79],[s*1.054,1.226,-.838],.054);
    oval(door,teal,s*1.057,1.253,-.855,.148,.083,.106);
    oval(door,alloy,s*1.057,1.25,-.794,.119,.062,.06);
-   panel(door,sign('XANH  SM','transparent','#ffffff',92),s*.988,.827,-.417,.818,.215,s*pi/2)
+   panel(door,sign('NAM  SM','transparent','#ffffff',92),s*.988,.827,-.417,.818,.215,s*pi/2)
   }
   hinge.position.set(s*.9,0,z0);door.position.copy(hinge.position).multiplyScalar(-1);
   doors.push({s,i,hinge,door});
@@ -157,7 +157,7 @@ for(let j=1;j<=6;j++){
 rod(car,0x0b1628,[-.29,1.258,2.126],[.292,1.271,2.131],.022);
 rod(car,0x132134,[.17,1.204,2.23],[.012,1.257,2.139],.032);
 box(car,trim,0,.779,2.374,.074,.026,.018);
-const plate=sign('51H-888.08','#ffd24d','#142135',85),badge=sign('V  I  N  F  A  S  T','transparent','#fff',70);
+const plate=sign('51H-888.08','#ffd24d','#142135',85),badge=sign('V  I  N  -  F  É  T','transparent','#fff',70);
 panel(car,plate,0,.602,2.386,.57,.141);panel(car,plate,0,.47,-2.429,.49,.12,pi);
 panel(car,badge,0,.816,2.38,.88,.142);panel(car,sign('VF 8','transparent','#fff',110),.575,.707,2.381,.25,.082);
 box(car,0xb5ffff,0,1.775,.195,.59,.16,.205);

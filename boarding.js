@@ -337,7 +337,7 @@ function streetLife(){
   anchor.visible=(!(boarding||restTime)||side<0)&&delta>-6&&delta<(smooth?60:93)&&Math.abs(delta)>1;
   if(!anchor.visible)continue;
   place(anchor,edge,along,side*(i<4?9.53:10.68));
-  const step=time*pace*5.63+2.4*i,sign=dir*(cycle>98?1:-1);
+  const step=time*pace*5.63+2.4*i,sign=dir*(cycle>98?-1:1);
   actor.pose(0,0,sign>0?pi:0,step,.77);
   actor.root.position.y=.14
  }
