@@ -1,4 +1,4 @@
-const T=THREE,$=id=>document.getElementById(id),pi=Math.PI,V=(...a)=>new T.Vector3(...a),scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.035,320),renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance',stencil:false});
+const T=THREE,$=id=>document.getElementById(id),pi=Math.PI,V=(...a)=>new T.Vector3(...a),scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.035,320),renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',stencil:false});
 document.body.prepend(renderer.domElement);
 const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(),mats={},basic=c=>typeof c==='object'?c:mats[c]??=new T.MeshBasicMaterial({color:c}),paint=c=>new T.MeshPhongMaterial({color:c,specular:0xbbeeff,shininess:42,side:T.DoubleSide});
 function add(p,o,x=0,y=0,z=0){p.add(o);o.position.set(x,y,z);return o}
@@ -7,7 +7,7 @@ function mesh(p,g,c,...a){return add(p,new T.Mesh(g,basic(c)),...a)}
 function box(p,c,x,y,z,w,h,l){let o=mesh(p,cube,c,x,y,z);o.scale.set(w,h,l);return o}
 function panel(p,c,x,y,z,w,h,ry=0,rx=0){let o=mesh(p,plane,c,x,y,z);o.scale.set(w,h,1);o.rotation.set(rx,ry,0);return o}
 function rod(p,c,a,b,r){a=V(...a);b=V(...b);let o=box(p,c,...a.clone().lerp(b,.5).toArray(),r,r,a.distanceTo(b));o.lookAt(p.localToWorld(b));return o}
-function texture(w,h,fn){let a=document.createElement('canvas');a.width=w;a.height=h;fn(a.getContext('2d'),w,h);let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,transparent:true})}
+function texture(w,h,fn){let a=document.createElement('canvas');a.width=w;a.height=h;fn(a.getContext('2d'),w,h);let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return new T.MeshBasicMaterial({map:t,transparent:true})}
 function sign(s,bg,fg='#fff',size=78){return texture(512,128,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;c.font='bold '+size+'px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(s,256,67,480)})}
 const halo=texture(128,128,c=>{let f=c.createRadialGradient(64,64,0,64,64,64);f.addColorStop(0,'white');f.addColorStop(.28,'#ffffff55');f.addColorStop(1,'#ffffff00');c.fillStyle=f;c.fillRect(0,0,128,128)});
 function glow(p,c,x,y,z,w,h,opacity=.65){let a=add(p,new T.Sprite(new T.SpriteMaterial({map:halo.map,color:c,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity})),x,y,z);a.scale.set(w,h,1);return a}

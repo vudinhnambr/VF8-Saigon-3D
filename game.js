@@ -310,8 +310,8 @@ function syncLights(){
  });
  centers.needsUpdate=tint.needsUpdate=true;lampGeo.instanceCount=sources.length
 }
-let smooth=true;
-try{smooth=localStorage.getItem('vf8quality')!=='fine'}catch{}
+let smooth=false;
+try{smooth=localStorage.getItem('vf8quality')==='smooth'}catch{}
 let backing=false,autoFull=true,changing=false;
 const reverseLights=[-1,1].map(side=>box(car,0xf5ffff,side*.57,.905,2.392,.185,.033,.012));
 const cameraNames=['Sau xe','Khoang lái','Toàn cảnh','Xem đầu xe khi đỗ'];
@@ -462,10 +462,10 @@ function size(){
  if(w===prevWidth&&h===prevHeight&&prevQuality===smooth&&downscale===size.scale)return;
  prevWidth=w;prevHeight=h;prevQuality=smooth;size.scale=downscale;
  cam.aspect=w/h;
- const scale=Math.min(devicePixelRatio,smooth?1.15:1.6,Math.sqrt((smooth?740000:2000000)/(w*h)))*downscale;
+ const scale=Math.min(devicePixelRatio||1,smooth?1.25:2,Math.sqrt((smooth?1200000:4000000)/(w*h)))*downscale;
  renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
  renderer.getDrawingBufferSize(wet.uniforms.res.value);
- const r=smooth?.26:.47;rt.setSize(Math.ceil(w*r),Math.ceil(h*r));
+ const r=smooth?.35:.6;rt.setSize(Math.ceil(w*r),Math.ceil(h*r));
  rainG.setDrawRange(0,smooth?760:1800);
  $('quality').textContent='Đồ họa · '+(smooth?'Mượt':'Chi tiết');
  last=0;slow=0
