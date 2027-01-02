@@ -1,7 +1,7 @@
 // Vehicle state, weather, traffic and real-time synthesized effects.
 let panelOpen=true,head=true,wiper=true,regen=true,rainfall=true,daylight=0,cycle=true,blink=0;
 let charge=84,energy=0,tripMetres=0,fines=0,gpsCue='',lastSky=0;
-let tripsDone=0,totalStars=0,streak=0,tripFines=0,tripBumps=0,tripRush=0,bumpCool=0,radio=false,radioTimer=null,radioStep=0;
+let tripsDone=0,totalStars=0,streak=0,tripFines=0,tripBumps=0,tripRush=0,bumpCool=0,laneFines=0,lanePenaltyAt=0,radio=false,radioTimer=null,radioStep=0;
 function loadProgress(){
  try{
   const s=JSON.parse(localStorage.getItem('vf8save')||'null');
@@ -11,6 +11,7 @@ function loadProgress(){
   if(Number.isFinite(s.totalStars))totalStars=Math.max(0,s.totalStars);
   if(Number.isFinite(s.streak))streak=Math.max(0,s.streak);
   if(Number.isFinite(s.fines))fines=Math.max(0,s.fines);
+  if(Number.isFinite(s.laneFines))laneFines=Math.max(0,s.laneFines);
   if(Number.isFinite(s.charge))charge=clamp(s.charge,0,100);
   if(Number.isFinite(s.fullness))fullness=clamp(s.fullness,0,100);
   if(Number.isFinite(s.stamina))stamina=clamp(s.stamina,0,100);
@@ -18,8 +19,22 @@ function loadProgress(){
 }
 function saveProgress(){
  try{
-  localStorage.setItem('vf8save',JSON.stringify({total,tripsDone,totalStars,streak,fines,charge:Math.round(charge*10)/10,fullness:Math.round(fullness*10)/10,stamina:Math.round(stamina*10)/10}))
+  localStorage.setItem('vf8save',JSON.stringify({total,tripsDone,totalStars,streak,fines,laneFines,charge:Math.round(charge*10)/10,fullness:Math.round(fullness*10)/10,stamina:Math.round(stamina*10)/10}))
  }catch{}
+}
+function checkLane(){
+ if(x<0.1&&Math.abs(v)>0.5){
+  if(time>=lanePenaltyAt){
+   lanePenaltyAt=time+4.5;
+   total-=200000;laneFines++;
+   if(state===1||state===2)tripFines++;
+   saveProgress();
+   message('Lấn làn ngược chiều   −200.000 ₫');
+   write('cash',money(total))
+  }
+ }else if(x>=0.6){
+  lanePenaltyAt=Math.min(lanePenaltyAt,time)
+ }
 }
 let audio=true,voice=true,ctx,engine,gain,noise,voiceNode,voiceId=0;
 const buffers={},skyNight=new T.Color(0x0b1530),skyDay=new T.Color(0x2d5885);
@@ -226,7 +241,7 @@ function settings(){
  write('cycle','Ngày đêm tự động · '+(cycle?'Bật':'Tắt'));
  if($('radioBtn'))write('radioBtn','Radio đêm · '+(radio?'Bật':'Tắt'));
  const avg=tripsDone?(totalStars/tripsDone).toFixed(1):'5.0';
- write('stats','Đã chạy '+tripsDone+' cuốc · Đánh giá '+avg+'★ · Combo '+streak+' · Đèn đỏ '+fines+' lần')
+ write('stats','Đã chạy '+tripsDone+' cuốc · Đánh giá '+avg+'★ · Combo '+streak+' · Đèn đỏ '+fines+' · Lấn làn '+laneFines)
 }
 $('audio').onclick=()=>{audio=!audio;settings()};
 $('voice').onclick=()=>{voice=!voice;silence();gpsCue='';settings()};

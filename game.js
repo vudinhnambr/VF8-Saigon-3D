@@ -396,7 +396,7 @@ function steer(dt){
  const shift=dir*Math.min(Math.abs(v)*.6,5)*dt;
  if(laneTarget!==null&&(Math.abs(delta)<.025||delta*(delta-shift)<=0)){
   x=laneTarget;dir=0;chooseLane(null)
- }else x=clamp(x+shift,1.32,7.10)
+ }else x=clamp(x+shift,-6.9,7.10)
 }
 
 function drive(dt){
@@ -426,7 +426,7 @@ function drive(dt){
  const dz=v*dt;
  z+=dz;advance(dz);
  for(let w of wheels)w.rotation.x-=dz/.396;
- updateEnergy(dt,dz);driveNeeds(dt,dz);
+ updateEnergy(dt,dz);driveNeeds(dt,dz);checkLane();
  if(state===2){
   tripMetres+=Math.max(0,dz);
   if(tripRush>0)tripRush=Math.max(0,tripRush-dt)
